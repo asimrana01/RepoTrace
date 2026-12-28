@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import { decryptToken, encryptToken } from '../config/crypto.js';
 import { Project } from '../models/Project.js';
+import { Run } from '../models/Run.js';
 import { User } from '../models/User.js';
 import {
   buildRateLimitInfo,
@@ -243,6 +244,8 @@ export async function deleteProject(req, res) {
   if (!deleted) {
     return res.status(404).json({ error: 'Project not found.' });
   }
+
+  await Run.deleteMany({ projectId: deleted._id });
 
   return res.status(204).end();
 }

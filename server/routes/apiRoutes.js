@@ -7,6 +7,7 @@ import {
   getProject,
   listProjects,
 } from '../controllers/projectController.js';
+import { listProjectRuns } from '../controllers/runController.js';
 import { requireCsrf } from '../middleware/csrfProtection.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 
@@ -17,6 +18,7 @@ router.get('/repos', requireAuth, getUserRepos);
 router.get('/projects', requireAuth, listProjects);
 router.post('/projects', requireAuth, requireCsrf, createProject);
 router.get('/projects/:id', requireAuth, getProject);
+router.get('/projects/:id/runs', requireAuth, listProjectRuns);
 router.delete('/projects/:id', requireAuth, requireCsrf, deleteProject);
 
 export default router;

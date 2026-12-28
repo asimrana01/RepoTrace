@@ -1,6 +1,7 @@
 import express from 'express';
 import { env } from './config/env.js';
 import { createSessionMiddleware } from './config/session.js';
+import { handleWebhook } from './controllers/webhookController.js';
 import authRoutes from './routes/authRoutes.js';
 import apiRoutes from './routes/apiRoutes.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -14,6 +15,9 @@ export function createApp() {
   if (env.isProduction) {
     app.set('trust proxy', 1);
   }
+
+  // Webhook verification needs the exact raw JSON bytes before express.json() parses them.
+  app.post('/webhook', express.raw({ type: 'application/json', limit: '64kb' }), handleWebhook);
 
   app.use(express.json());
   app.use(createSessionMiddleware());
