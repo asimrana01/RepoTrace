@@ -16,6 +16,27 @@ export function getCookieOptions() {
   };
 }
 
+export function destroySessionAndClearCookie(req, res) {
+  return new Promise((resolve) => {
+    const finish = () => {
+      res.clearCookie(SESSION_COOKIE_NAME, getCookieOptions());
+      resolve();
+    };
+
+    if (!req.session) {
+      finish();
+      return;
+    }
+
+    req.session.destroy((err) => {
+      if (err) {
+        console.error('Failed to destroy session:', err.message);
+      }
+      finish();
+    });
+  });
+}
+
 export function createSessionMiddleware() {
   return session({
     name: SESSION_COOKIE_NAME,

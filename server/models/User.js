@@ -23,6 +23,11 @@ const userSchema = new mongoose.Schema(
       default: '',
       trim: true,
     },
+    encryptedAccessToken: {
+      type: String,
+      default: '',
+      select: false,
+    },
   },
   {
     timestamps: true,

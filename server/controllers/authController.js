@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
+import mongoose from 'mongoose';
 import { env } from '../config/env.js';
-import { SESSION_COOKIE_NAME, getCookieOptions } from '../config/session.js';
+import { encryptToken } from '../config/crypto.js';
+import { destroySessionAndClearCookie } from '../config/session.js';
 import { User } from '../models/User.js';
 
 const GITHUB_AUTHORIZE_URL = 'https://github.com/login/oauth/authorize';
@@ -24,22 +26,6 @@ function saveSession(req) {
 function regenerateSession(req) {
   return new Promise((resolve, reject) => {
     req.session.regenerate((err) => {
-      if (err) {
-        reject(err);
-        return;
-      }
-      resolve();
-    });
-  });
-}
-
-function destroySession(req) {
-  return new Promise((resolve, reject) => {
-    if (!req.session) {
-      resolve();
-      return;
-    }
-    req.session.destroy((err) => {
       if (err) {
         reject(err);
         return;
@@ -165,7 +151,7 @@ export async function handleGitHubCallback(req, res) {
     return redirectWithError(res, 'invalid_state');
   }
 
-  // Keep the GitHub access token strictly local to this callback; never log, store, or return it.
+  // Encrypt the access token server-side with AES-256-GCM; never log it or send it to the browser.
   let accessToken;
   try {
     accessToken = await exchangeCodeForAccessToken(code);
@@ -183,9 +169,10 @@ export async function handleGitHubCallback(req, res) {
   }
 
   try {
+    const encryptedAccessToken = encryptToken(accessToken);
     const user = await User.findOneAndUpdate(
       { githubId: githubProfile.githubId },
-      { $set: githubProfile },
+      { $set: { ...githubProfile, encryptedAccessToken } },
       {
         upsert: true,
         returnDocument: 'after',
@@ -205,7 +192,16 @@ export async function handleGitHubCallback(req, res) {
 }
 
 export async function logout(req, res) {
-  await destroySession(req);
-  res.clearCookie(SESSION_COOKIE_NAME, getCookieOptions());
+  const userId = req.session?.userId;
+
+  if (userId && mongoose.isValidObjectId(userId)) {
+    try {
+      await User.findByIdAndUpdate(userId, { $set: { encryptedAccessToken: '' } });
+    } catch (err) {
+      console.error('Failed to clear stored access token on logout:', err.message);
+    }
+  }
+
+  await destroySessionAndClearCookie(req, res);
   return res.status(204).end();
 }

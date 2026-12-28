@@ -1,28 +1,12 @@
 import mongoose from 'mongoose';
-import { SESSION_COOKIE_NAME, getCookieOptions } from '../config/session.js';
+import { destroySessionAndClearCookie } from '../config/session.js';
 import { User } from '../models/User.js';
-
-function clearInvalidSession(req, res) {
-  return new Promise((resolve) => {
-    const finish = () => {
-      res.clearCookie(SESSION_COOKIE_NAME, getCookieOptions());
-      resolve();
-    };
-
-    if (!req.session) {
-      finish();
-      return;
-    }
-
-    req.session.destroy(() => finish());
-  });
-}
 
 export async function getCurrentUser(req, res) {
   const { userId } = req.session;
 
   if (!mongoose.isValidObjectId(userId)) {
-    await clearInvalidSession(req, res);
+    await destroySessionAndClearCookie(req, res);
     return res.status(401).json({ error: 'Session is no longer valid.' });
   }
 
@@ -31,7 +15,7 @@ export async function getCurrentUser(req, res) {
     .lean();
 
   if (!user) {
-    await clearInvalidSession(req, res);
+    await destroySessionAndClearCookie(req, res);
     return res.status(401).json({ error: 'Session is no longer valid.' });
   }
 

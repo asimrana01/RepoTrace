@@ -13,6 +13,7 @@ const REQUIRED_VARS = [
   'PORT',
   'MONGODB_URI',
   'SESSION_SECRET',
+  'TOKEN_ENCRYPTION_KEY',
   'GITHUB_CLIENT_ID',
   'GITHUB_CLIENT_SECRET',
   'GITHUB_CALLBACK_URL',
@@ -51,6 +52,15 @@ function validateHttpUrl(name, rawValue) {
   }
 }
 
+const tokenEncryptionKey = process.env.TOKEN_ENCRYPTION_KEY.trim();
+if (!/^[0-9a-fA-F]{64}$/.test(tokenEncryptionKey)) {
+  console.error(
+    'Invalid TOKEN_ENCRYPTION_KEY environment variable. Expected a 64-character hex string (32 bytes). ' +
+      'Generate one with: node -e "console.log(require(\'crypto\').randomBytes(32).toString(\'hex\'))"',
+  );
+  process.exit(1);
+}
+
 const nodeEnv = process.env.NODE_ENV.trim();
 
 export const env = Object.freeze({
@@ -59,6 +69,7 @@ export const env = Object.freeze({
   port,
   mongodbUri: process.env.MONGODB_URI.trim(),
   sessionSecret: process.env.SESSION_SECRET.trim(),
+  tokenEncryptionKey,
   githubClientId: process.env.GITHUB_CLIENT_ID.trim(),
   githubClientSecret: process.env.GITHUB_CLIENT_SECRET.trim(),
   githubCallbackUrl: validateHttpUrl('GITHUB_CALLBACK_URL', process.env.GITHUB_CALLBACK_URL),
