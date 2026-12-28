@@ -1,4 +1,4 @@
-# ReproTrace — Step 1 & Step 2
+# ReproTrace — Steps 1, 2 & 3
 
 Plain JavaScript (ES modules) app using Express 5, Mongoose 9, `express-session` with `connect-mongo`, React 19, Vite 8, and MongoDB 8 via Docker Compose. Frontend (`client/`) and backend (`server/`) live in separate folders.
 
@@ -20,13 +20,24 @@ Plain JavaScript (ES modules) app using Express 5, Mongoose 9, `express-session`
 - Rate-limit responses (`429` or `403` rate limit) return a clear message with reset time when available
 - Signed-in UI shows a searchable public repository list with loading, empty, and error states
 
+### Step 3: Connect a Repository
+- `Project` model (`userId`, unique `githubRepoId`, `fullName`, encrypted `webhookSecret` with `select: false`, `createdAt`)
+- `POST /api/projects` accepts only `{ githubRepoId }`, verifies ownership and public visibility via GitHub using the signed-in user's stored token, generates a random 32-byte webhook secret encrypted with AES-256-GCM, and rejects duplicates with `409`
+- `GET /api/projects`, `GET /api/projects/:id`, and `DELETE /api/projects/:id` scoped to the signed-in `userId`
+- CSRF protection (`Origin` validation + session-bound `X-CSRF-Token` checked with `crypto.timingSafeEqual`) required on `POST /auth/logout`, `POST /api/projects`, and `DELETE /api/projects/:id`
+- UI supports connecting/disconnecting repositories with inline confirmation, loading/error/already-connected states, and a project setup page showing the webhook secret, GitHub Actions secret instructions (`REPROTRACE_URL`, `REPROTRACE_SECRET`), and a ready-to-copy HMAC-SHA256 webhook step
+
 ## Routes
 
 - `GET /auth/github`
 - `GET /auth/github/callback`
+- `POST /auth/logout` (CSRF-protected)
 - `GET /api/me`
 - `GET /api/repos`
-- `POST /auth/logout`
+- `GET /api/projects`
+- `POST /api/projects` (CSRF-protected)
+- `GET /api/projects/:id`
+- `DELETE /api/projects/:id` (CSRF-protected)
 
 ## Prerequisites
 

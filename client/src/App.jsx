@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fetchCurrentUser } from './api/auth.js';
+import { clearCsrfToken } from './api/csrf.js';
 import LoadingView from './components/LoadingView.jsx';
 import SignInView from './components/SignInView.jsx';
 import SignedInView from './components/SignedInView.jsx';
@@ -43,14 +44,46 @@ function getOAuthError(code) {
   );
 }
 
+function getProjectIdFromPath(pathname) {
+  const match = pathname.match(/^\/projects\/([^/]+)$/);
+  if (!match) {
+    return null;
+  }
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
   const [status, setStatus] = useState('loading');
   const [user, setUser] = useState(null);
+  const [pathname, setPathname] = useState(() => window.location.pathname);
   const [error, setError] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     return getOAuthError(params.get('error'));
   });
   const [isConnectionError, setIsConnectionError] = useState(false);
+
+  const navigate = useCallback((nextPath, { replace = false } = {}) => {
+    if (window.location.pathname !== nextPath) {
+      if (replace) {
+        window.history.replaceState({}, '', nextPath);
+      } else {
+        window.history.pushState({}, '', nextPath);
+      }
+    }
+    setPathname(nextPath);
+  }, []);
+
+  useEffect(() => {
+    function handlePopState() {
+      setPathname(window.location.pathname);
+    }
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   // Remove ?error=... from the address bar after reading it so refreshes stay clean.
   useEffect(() => {
@@ -81,6 +114,7 @@ export default function App() {
         setStatus('signed_out');
       }
     } catch (err) {
+      clearCsrfToken();
       setUser(null);
       setIsConnectionError(true);
       setError({
@@ -96,27 +130,52 @@ export default function App() {
   }, [loadSession]);
 
   function handleSignedOut() {
+    clearCsrfToken();
     setUser(null);
     setError(null);
     setIsConnectionError(false);
+    navigate('/', { replace: true });
     setStatus('signed_out');
   }
 
-  const handleSessionExpired = useCallback((message) => {
-    setUser(null);
-    setIsConnectionError(false);
-    setError({
-      title: 'Please sign in again',
-      message: message || 'Your GitHub session is no longer valid. Please sign in again.',
-    });
-    setStatus('signed_out');
-  }, []);
+  const handleSessionExpired = useCallback(
+    (message) => {
+      clearCsrfToken();
+      setUser(null);
+      setIsConnectionError(false);
+      navigate('/', { replace: true });
+      setError({
+        title: 'Please sign in again',
+        message: message || 'Your GitHub session is no longer valid. Please sign in again.',
+      });
+      setStatus('signed_out');
+    },
+    [navigate],
+  );
+
+  const activeProjectId = getProjectIdFromPath(pathname);
 
   return (
     <div className="page-shell">
       <header className="site-header">
         <div className="header-inner">
-          <div className="brand">
+          <a
+            href="/"
+            className="brand"
+            onClick={(event) => {
+              if (
+                status === 'signed_in' &&
+                !event.metaKey &&
+                !event.ctrlKey &&
+                !event.shiftKey &&
+                !event.altKey &&
+                event.button === 0
+              ) {
+                event.preventDefault();
+                navigate('/');
+              }
+            }}
+          >
             <svg
               className="brand-mark"
               width="20"
@@ -142,7 +201,7 @@ export default function App() {
               <circle cx="19" cy="14" r="2.2" fill="#CA391A" />
             </svg>
             <span className="brand-name">ReproTrace</span>
-          </div>
+          </a>
           {status === 'signed_in' ? (
             <span className="header-status">Signed in</span>
           ) : null}
@@ -165,6 +224,8 @@ export default function App() {
         {status === 'signed_in' && user ? (
           <SignedInView
             user={user}
+            projectId={activeProjectId}
+            onNavigate={navigate}
             onSignedOut={handleSignedOut}
             onSessionExpired={handleSessionExpired}
           />

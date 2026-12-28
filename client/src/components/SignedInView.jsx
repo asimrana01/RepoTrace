@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react';
 import { logoutUser } from '../api/auth.js';
+import ProjectView from './ProjectView.jsx';
 import RepoList from './RepoList.jsx';
 
-export default function SignedInView({ user, onSignedOut, onSessionExpired }) {
+export default function SignedInView({
+  user,
+  projectId,
+  onNavigate,
+  onSignedOut,
+  onSessionExpired,
+}) {
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState('');
@@ -102,7 +109,18 @@ export default function SignedInView({ user, onSignedOut, onSessionExpired }) {
         </div>
       ) : null}
 
-      <RepoList onSessionExpired={onSessionExpired} />
+      {projectId ? (
+        <ProjectView
+          projectId={projectId}
+          onBack={() => onNavigate('/')}
+          onSessionExpired={onSessionExpired}
+        />
+      ) : (
+        <RepoList
+          onOpenProject={(id) => onNavigate(`/projects/${encodeURIComponent(id)}`)}
+          onSessionExpired={onSessionExpired}
+        />
+      )}
     </div>
   );
 }
