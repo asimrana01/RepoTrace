@@ -160,3 +160,39 @@ export async function deleteProject(id) {
 
   throw new Error(data?.error || `Could not disconnect repository (HTTP ${response.status}).`);
 }
+
+export async function fetchProjectRuns(projectId) {
+  const response = await fetch(`/api/projects/${encodeURIComponent(projectId)}/runs`, {
+    method: 'GET',
+    credentials: 'same-origin',
+    headers: {
+      Accept: 'application/json',
+    },
+  });
+
+  const data = await parseJsonSafe(response);
+
+  if (response.status === 401) {
+    return {
+      status: 'reauth_required',
+      error: data?.error || 'Your GitHub session is no longer valid. Please sign in again.',
+    };
+  }
+
+  if (response.status === 404) {
+    return {
+      status: 'not_found',
+      error: data?.error || 'This project could not be found.',
+    };
+  }
+
+  if (!response.ok) {
+    throw new Error(data?.error || `Could not load runs (HTTP ${response.status}).`);
+  }
+
+  if (!Array.isArray(data?.runs)) {
+    throw new Error('The server returned an unexpected runs response.');
+  }
+
+  return { status: 'ok', runs: data.runs };
+}

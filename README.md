@@ -1,4 +1,4 @@
-# ReproTrace — Steps 1, 2 & 3
+# ReproTrace — Steps 1–4
 
 Plain JavaScript (ES modules) app using Express 5, Mongoose 9, `express-session` with `connect-mongo`, React 19, Vite 8, and MongoDB 8 via Docker Compose. Frontend (`client/`) and backend (`server/`) live in separate folders.
 
@@ -27,6 +27,15 @@ Plain JavaScript (ES modules) app using Express 5, Mongoose 9, `express-session`
 - CSRF protection (`Origin` validation + session-bound `X-CSRF-Token` checked with `crypto.timingSafeEqual`) required on `POST /auth/logout`, `POST /api/projects`, and `DELETE /api/projects/:id`
 - UI supports connecting/disconnecting repositories with inline confirmation, loading/error/already-connected states, and a project setup page showing the webhook secret, GitHub Actions secret instructions (`REPROTRACE_URL`, `REPROTRACE_SECRET`), and a ready-to-copy HMAC-SHA256 webhook step
 
+### Step 4: Webhook Receiver & Run History
+- `POST /webhook` mounted with `express.raw({ type: 'application/json', limit: '64kb' })` before `express.json()` and session middleware
+- Exact match lookup of `repo` against `Project.fullName`, HMAC-SHA256 verification of the raw body with the decrypted project secret via `crypto.timingSafeEqual` (`401` on unknown repo or bad signature)
+- Validates 40-char hex `sha` and safe relative `testFile` ending in `.test.js` and not starting with `-` (`400` on invalid input)
+- `Run` model (`projectId`, `sha`, `testFile`, `status`, timestamps) with unique `{ projectId, sha, testFile }` index to deduplicate reports
+- `GET /api/projects/:id/runs` scoped to the project owner; disconnecting a project deletes its runs
+- Local test script at `server/scripts/send-test-report.js`
+- Project page shows four filterable summary cards (Pending, Flaky, Consistently failing, Not reproduced) and a run list refreshing every 5 seconds with local date/time
+
 ## Routes
 
 - `GET /auth/github`
@@ -37,7 +46,9 @@ Plain JavaScript (ES modules) app using Express 5, Mongoose 9, `express-session`
 - `GET /api/projects`
 - `POST /api/projects` (CSRF-protected)
 - `GET /api/projects/:id`
+- `GET /api/projects/:id/runs`
 - `DELETE /api/projects/:id` (CSRF-protected)
+- `POST /webhook` (HMAC-SHA256 signed via `x-signature-256`)
 
 ## Prerequisites
 

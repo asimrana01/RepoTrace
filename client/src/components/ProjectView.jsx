@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { deleteProject, fetchProject } from '../api/projects.js';
+import ProjectRuns from './ProjectRuns.jsx';
 
 const SKELETON_DELAY_MS = 300;
 const COPY_FEEDBACK_MS = 2000;
@@ -29,7 +30,7 @@ function buildWorkflowSnippet() {
     REPROTRACE_SECRET: \${{ secrets.REPROTRACE_SECRET }}
     REPO: \${{ github.repository }}
     SHA: \${{ github.sha }}
-    TEST_FILE: path/to/failing.test.js
+    TEST_FILE: test/users.test.js
   run: |
     node --input-type=module -e '
       import crypto from "node:crypto";
@@ -379,6 +380,8 @@ export default function ProjectView({ projectId, onBack, onSessionExpired }) {
         </p>
       ) : null}
 
+      <ProjectRuns projectId={project.id} onSessionExpired={onSessionExpired} />
+
       <div className="setup-section">
         <h3 className="setup-heading">Webhook secret</h3>
         <p className="setup-description">
@@ -440,9 +443,6 @@ export default function ProjectView({ projectId, onBack, onSessionExpired }) {
             <dd>The webhook secret copied from the field above.</dd>
           </div>
         </dl>
-        <p className="setup-note">
-          The <code>/webhook</code> receiver endpoint will be added in the next step.
-        </p>
       </div>
 
       <div className="setup-section">
