@@ -1,22 +1,32 @@
-# ReproTrace — Step 1: Sign in with GitHub
+# ReproTrace — Step 1 & Step 2
 
-This step implements **only** GitHub OAuth sign-in using plain JavaScript (ES modules), Express 5, Mongoose 9, `express-session` with `connect-mongo`, React 19, Vite 8, and MongoDB 8 via Docker Compose.
+Plain JavaScript (ES modules) app using Express 5, Mongoose 9, `express-session` with `connect-mongo`, React 19, Vite 8, and MongoDB 8 via Docker Compose. Frontend (`client/`) and backend (`server/`) live in separate folders.
 
-## Features in Step 1
+## Features Implemented
 
+### Step 1: Sign in with GitHub
 - Direct GitHub OAuth web flow using `fetch` (no Passport)
 - Cryptographically random `state` stored in the MongoDB-backed session and checked with `crypto.timingSafeEqual` on callback
 - Minimal GitHub scope: `read:user`
-- `User` model (`githubId`, `username`, `name`, `avatarUrl`) created or updated on each sign-in
+- `User` model (`githubId`, `username`, `name`, `avatarUrl`, plus server-only `encryptedAccessToken`) created or updated on each sign-in
 - Session cookie configured as `httpOnly`, `sameSite=lax`, and `secure` when `NODE_ENV=production`
 - Session regenerated after successful sign-in to prevent session fixation
-- GitHub access token is never stored, logged, or sent to the browser
 - Startup validation fails immediately if any required `.env` variable is missing or invalid
-- Routes:
-  - `GET /auth/github`
-  - `GET /auth/github/callback`
-  - `GET /api/me`
-  - `POST /auth/logout`
+
+### Step 2: Public Repositories
+- GitHub access token stored **only server-side**, encrypted with **AES-256-GCM** using `TOKEN_ENCRYPTION_KEY` (`select: false` in Mongoose, never logged or sent to the browser, cleared on logout or token invalidation)
+- `GET /api/repos` (signed-in only) calls GitHub `/user/repos?visibility=public&affiliation=owner&per_page=100`, follows `Link: rel="next"` pagination, sorts by `updatedAt` descending, and returns only `id`, `name`, `fullName`, `description`, `language`, `defaultBranch`, `updatedAt`, and `url`
+- Invalid/revoked/missing tokens destroy the session and prompt the user to sign in again (`401`, `code: "reauth_required"`)
+- Rate-limit responses (`429` or `403` rate limit) return a clear message with reset time when available
+- Signed-in UI shows a searchable public repository list with loading, empty, and error states
+
+## Routes
+
+- `GET /auth/github`
+- `GET /auth/github/callback`
+- `GET /api/me`
+- `GET /api/repos`
+- `POST /auth/logout`
 
 ## Prerequisites
 
@@ -45,13 +55,14 @@ Copy `.env.example` to `.env` at the project root:
 cp .env.example .env
 ```
 
-Generate a random `SESSION_SECRET`:
+Generate two **separate** random 64-character hex strings (one for `SESSION_SECRET`, one for `TOKEN_ENCRYPTION_KEY`):
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-Fill in `SESSION_SECRET`, `GITHUB_CLIENT_ID`, and `GITHUB_CLIENT_SECRET` in `.env`. Keep `.env` out of Git.
+Fill in `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEY`, `GITHUB_CLIENT_ID`, and `GITHUB_CLIENT_SECRET` in `.env`. Keep `.env` out of Git.
 
 ### 3. Start MongoDB
 

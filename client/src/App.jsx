@@ -63,9 +63,12 @@ export default function App() {
     }
   }, []);
 
-  const loadSession = useCallback(async () => {
+  const loadSession = useCallback(async ({ clearError = false } = {}) => {
     setStatus('loading');
     setIsConnectionError(false);
+    if (clearError) {
+      setError(null);
+    }
 
     try {
       const result = await fetchCurrentUser();
@@ -98,6 +101,16 @@ export default function App() {
     setIsConnectionError(false);
     setStatus('signed_out');
   }
+
+  const handleSessionExpired = useCallback((message) => {
+    setUser(null);
+    setIsConnectionError(false);
+    setError({
+      title: 'Please sign in again',
+      message: message || 'Your GitHub session is no longer valid. Please sign in again.',
+    });
+    setStatus('signed_out');
+  }, []);
 
   return (
     <div className="page-shell">
@@ -141,13 +154,20 @@ export default function App() {
         {status === 'signed_out' ? (
           <SignInView
             error={error}
-            onDismissError={() => setError(null)}
-            onRetryConnection={loadSession}
+            onDismissError={() => {
+              setError(null);
+              setIsConnectionError(false);
+            }}
+            onRetryConnection={() => loadSession({ clearError: true })}
             isConnectionError={isConnectionError}
           />
         ) : null}
         {status === 'signed_in' && user ? (
-          <SignedInView user={user} onSignedOut={handleSignedOut} />
+          <SignedInView
+            user={user}
+            onSignedOut={handleSignedOut}
+            onSessionExpired={handleSessionExpired}
+          />
         ) : null}
       </main>
     </div>

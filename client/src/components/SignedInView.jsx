@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { logoutUser } from '../api/auth.js';
+import RepoList from './RepoList.jsx';
 
-export default function SignedInView({ user, onSignedOut }) {
+export default function SignedInView({ user, onSignedOut, onSessionExpired }) {
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState('');
@@ -27,58 +28,54 @@ export default function SignedInView({ user, onSignedOut }) {
   }
 
   return (
-    <section className="content-column" aria-labelledby="account-heading">
-      <h1 id="account-heading" className="page-heading">
-        Account
-      </h1>
+    <div className="account-layout">
+      <div className="account-bar">
+        <div className="profile-header">
+          {showAvatarImage ? (
+            <img
+              className="avatar"
+              src={user.avatarUrl}
+              alt={`${displayName}'s GitHub avatar`}
+              width="48"
+              height="48"
+              referrerPolicy="no-referrer"
+              onError={() => setAvatarFailed(true)}
+            />
+          ) : (
+            <div className="avatar avatar-fallback" aria-hidden="true">
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="12" cy="8.5" r="4" />
+                <path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6" />
+              </svg>
+            </div>
+          )}
 
-      <div className="profile-header">
-        {showAvatarImage ? (
-          <img
-            className="avatar"
-            src={user.avatarUrl}
-            alt={`${displayName}'s GitHub avatar`}
-            width="56"
-            height="56"
-            referrerPolicy="no-referrer"
-            onError={() => setAvatarFailed(true)}
-          />
-        ) : (
-          <div className="avatar avatar-fallback" aria-hidden="true">
-            <svg
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.75"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="12" cy="8.5" r="4" />
-              <path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6" />
-            </svg>
+          <div className="profile-identity">
+            <h1 className="profile-name" title={displayName}>
+              {displayName}
+            </h1>
+            <p className="profile-username">@{user.username}</p>
           </div>
-        )}
-
-        <div className="profile-identity">
-          <p className="profile-name" title={displayName}>
-            {displayName}
-          </p>
-          <p className="profile-username">@{user.username}</p>
         </div>
+
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={handleSignOut}
+          disabled={signingOut}
+        >
+          {signingOut ? 'Signing out...' : 'Sign out'}
+        </button>
       </div>
-
-      <dl className="detail-list">
-        <div className="detail-row">
-          <dt>GitHub ID</dt>
-          <dd className="mono">{user.githubId}</dd>
-        </div>
-        <div className="detail-row">
-          <dt>Profile scope</dt>
-          <dd className="mono">read:user</dd>
-        </div>
-      </dl>
 
       {signOutError ? (
         <div className="alert-error" role="alert">
@@ -105,16 +102,7 @@ export default function SignedInView({ user, onSignedOut }) {
         </div>
       ) : null}
 
-      <div className="action-block">
-        <button
-          type="button"
-          className="btn-secondary"
-          onClick={handleSignOut}
-          disabled={signingOut}
-        >
-          {signingOut ? 'Signing out...' : 'Sign out'}
-        </button>
-      </div>
-    </section>
+      <RepoList onSessionExpired={onSessionExpired} />
+    </div>
   );
 }
