@@ -1,11 +1,22 @@
 import { Router } from 'express';
 import { getCurrentUser } from '../controllers/userController.js';
 import { getUserRepos } from '../controllers/repoController.js';
+import {
+  createProject,
+  deleteProject,
+  getProject,
+  listProjects,
+} from '../controllers/projectController.js';
+import { requireCsrf } from '../middleware/csrfProtection.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 
 const router = Router();
 
 router.get('/me', requireAuth, getCurrentUser);
 router.get('/repos', requireAuth, getUserRepos);
+router.get('/projects', requireAuth, listProjects);
+router.post('/projects', requireAuth, requireCsrf, createProject);
+router.get('/projects/:id', requireAuth, getProject);
+router.delete('/projects/:id', requireAuth, requireCsrf, deleteProject);
 
 export default router;

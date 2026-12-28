@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { env } from '../config/env.js';
 import { encryptToken } from '../config/crypto.js';
 import { destroySessionAndClearCookie } from '../config/session.js';
+import { generateCsrfToken } from '../middleware/csrfProtection.js';
 import { User } from '../models/User.js';
 
 const GITHUB_AUTHORIZE_URL = 'https://github.com/login/oauth/authorize';
@@ -182,6 +183,7 @@ export async function handleGitHubCallback(req, res) {
 
     await regenerateSession(req);
     req.session.userId = user._id.toString();
+    req.session.csrfToken = generateCsrfToken();
     await saveSession(req);
 
     return res.redirect(`${env.clientUrl}/`);
