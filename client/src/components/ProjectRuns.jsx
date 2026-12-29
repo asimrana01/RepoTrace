@@ -63,6 +63,16 @@ function getShortSha(sha) {
   return sha.slice(0, 7);
 }
 
+function formatDuration(durationMs) {
+  if (typeof durationMs !== 'number' || !Number.isFinite(durationMs) || durationMs < 0) {
+    return '';
+  }
+  if (durationMs < 1_000) {
+    return `${Math.round(durationMs)} ms`;
+  }
+  return `${(durationMs / 1_000).toFixed(1)} s`;
+}
+
 function AlertIcon() {
   return (
     <svg
@@ -90,6 +100,7 @@ export default function ProjectRuns({ projectId, onSessionExpired }) {
   const [runs, setRuns] = useState([]);
   const [error, setError] = useState('');
   const [activeFilter, setActiveFilter] = useState(null);
+  const [expandedAttempt, setExpandedAttempt] = useState(null);
   const requestIdRef = useRef(0);
   const hasLoadedRef = useRef(false);
 
@@ -142,6 +153,7 @@ export default function ProjectRuns({ projectId, onSessionExpired }) {
     setRuns([]);
     setError('');
     setActiveFilter(null);
+    setExpandedAttempt(null);
     loadRuns({ showLoading: true });
 
     const intervalId = window.setInterval(() => {
@@ -212,6 +224,14 @@ export default function ProjectRuns({ projectId, onSessionExpired }) {
 
   function handleCardClick(cardKey) {
     setActiveFilter((prev) => (prev === cardKey ? null : cardKey));
+  }
+
+  function handleAttemptToggle(runId, attemptNumber) {
+    setExpandedAttempt((prev) =>
+      prev && prev.runId === runId && prev.number === attemptNumber
+        ? null
+        : { runId, number: attemptNumber },
+    );
   }
 
   return (
@@ -341,25 +361,96 @@ export default function ProjectRuns({ projectId, onSessionExpired }) {
                   className: 'status-badge-pending',
                 };
                 const formattedTime = formatLocalDateTime(run.createdAt);
+                const attempts = Array.isArray(run.attempts) ? run.attempts : [];
+                const activeAttempt =
+                  expandedAttempt && expandedAttempt.runId === run.id
+                    ? attempts.find((attempt) => attempt.number === expandedAttempt.number) || null
+                    : null;
 
                 return (
                   <li key={run.id} className="run-item">
-                    <div className="run-main">
-                      <span className="run-file mono">{run.testFile}</span>
-                      <div className="run-meta">
-                        <span className="run-sha mono" title={run.sha}>
-                          {getShortSha(run.sha)}
-                        </span>
-                        {formattedTime ? (
-                          <time className="run-time tabular" dateTime={run.createdAt}>
-                            {formattedTime}
-                          </time>
+                    <div className="run-row">
+                      <div className="run-main">
+                        <span className="run-file mono">{run.testFile}</span>
+                        <div className="run-meta">
+                          <span className="run-sha mono" title={run.sha}>
+                            {getShortSha(run.sha)}
+                          </span>
+                          {formattedTime ? (
+                            <time className="run-time tabular" dateTime={run.createdAt}>
+                              {formattedTime}
+                            </time>
+                          ) : null}
+                        </div>
+                      </div>
+                      <span className={`status-badge ${statusMeta.className}`}>
+                        {statusMeta.label}
+                      </span>
+                    </div>
+
+                    {run.errorMessage ? (
+                      <p className="run-error-message">{run.errorMessage}</p>
+                    ) : null}
+
+                    {attempts.length > 0 ? (
+                      <div className="attempts-block">
+                        <div
+                          className="attempt-marks"
+                          role="group"
+                          aria-label={`Test attempts for ${run.testFile}`}
+                        >
+                          {attempts.map((attempt) => {
+                            const isExpanded =
+                              activeAttempt !== null && activeAttempt.number === attempt.number;
+                            const duration = formatDuration(attempt.durationMs);
+                            const label = attempt.passed ? 'Pass' : 'Fail';
+
+                            return (
+                              <button
+                                key={attempt.number}
+                                type="button"
+                                className={`attempt-mark ${
+                                  attempt.passed ? 'attempt-mark-pass' : 'attempt-mark-fail'
+                                }${isExpanded ? ' is-expanded' : ''}`}
+                                aria-expanded={isExpanded}
+                                onClick={() => handleAttemptToggle(run.id, attempt.number)}
+                              >
+                                <span className="tabular">#{attempt.number}</span>
+                                <span>{label}</span>
+                                {duration ? (
+                                  <span className="attempt-mark-duration tabular">{duration}</span>
+                                ) : null}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        {activeAttempt ? (
+                          <div className="attempt-log-panel">
+                            <div className="attempt-log-header">
+                              <span className="attempt-log-title">
+                                Attempt #{activeAttempt.number} log (
+                                {activeAttempt.passed ? 'Pass' : 'Fail'}
+                                {formatDuration(activeAttempt.durationMs)
+                                  ? `, ${formatDuration(activeAttempt.durationMs)}`
+                                  : ''}
+                                )
+                              </span>
+                              <button
+                                type="button"
+                                className="text-button"
+                                onClick={() => setExpandedAttempt(null)}
+                              >
+                                Hide log
+                              </button>
+                            </div>
+                            <pre className="attempt-log">
+                              <code>{activeAttempt.log || 'No output captured.'}</code>
+                            </pre>
+                          </div>
                         ) : null}
                       </div>
-                    </div>
-                    <span className={`status-badge ${statusMeta.className}`}>
-                      {statusMeta.label}
-                    </span>
+                    ) : null}
                   </li>
                 );
               })}

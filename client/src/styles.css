@@ -874,11 +874,131 @@ a.repo-name:focus-visible {
 
 .run-item {
   display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.run-row {
+  display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding: 14px 0;
+}
+
+.run-error-message {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--error-text);
+  overflow-wrap: anywhere;
+}
+
+.attempts-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.attempt-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.attempt-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out;
+}
+
+.attempt-mark:hover {
+  background: var(--surface);
+}
+
+.attempt-mark:focus-visible {
+  outline: 2px solid var(--harbour-pop);
+  outline-offset: 2px;
+}
+
+.attempt-mark-pass {
+  border-color: var(--harbour-lead);
+  color: var(--harbour-pop);
+}
+
+.attempt-mark-pass.is-expanded {
+  background: #edf6fb;
+  border-color: var(--harbour-pop);
+}
+
+.attempt-mark-fail {
+  border-color: var(--error-border);
+  color: var(--error-text);
+}
+
+.attempt-mark-fail.is-expanded {
+  background: var(--error-bg);
+  border-color: var(--harbour-support);
+}
+
+.attempt-mark-duration {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.attempt-log-panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.attempt-log-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.attempt-log-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.attempt-log {
+  margin: 0;
+  padding: 12px;
+  max-height: 280px;
+  overflow: auto;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.attempt-log code {
+  background: transparent;
+  padding: 0;
+  font-size: inherit;
+  border-radius: 0;
 }
 
 .run-main {
@@ -1106,10 +1226,15 @@ a.repo-name:focus-visible {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .run-item {
+  .run-row {
     flex-direction: column;
     align-items: flex-start;
     gap: 8px;
+  }
+
+  .attempt-mark {
+    min-height: 44px;
+    padding: 8px 12px;
   }
 
   .search-input {
@@ -1129,7 +1254,8 @@ a.repo-name:focus-visible {
   .btn-secondary,
   .btn-danger,
   .search-input,
-  .summary-card {
+  .summary-card,
+  .attempt-mark {
     transition: background-color 140ms ease-out, border-color 140ms ease-out;
   }
 

@@ -1,4 +1,4 @@
-# ReproTrace — Steps 1–4
+# ReproTrace — Steps 1–5
 
 Plain JavaScript (ES modules) app using Express 5, Mongoose 9, `express-session` with `connect-mongo`, React 19, Vite 8, and MongoDB 8 via Docker Compose. Frontend (`client/`) and backend (`server/`) live in separate folders.
 
@@ -35,6 +35,16 @@ Plain JavaScript (ES modules) app using Express 5, Mongoose 9, `express-session`
 - `GET /api/projects/:id/runs` scoped to the project owner; disconnecting a project deletes its runs
 - Local test script at `server/scripts/send-test-report.js`
 - Project page shows four filterable summary cards (Pending, Flaky, Consistently failing, Not reproduced) and a run list refreshing every 5 seconds with local date/time
+
+### Step 5: Docker Test Runner & Verdict
+- Serial in-process run queue executes one run at a time after `POST /webhook` responds and requeues runs left as `received` or `running` on server startup
+- Duplicate webhook reports for a run with status `error` reset the run (`received`, cleared attempts/error) and re-queue it (`200`); other duplicates stay unchanged
+- Runs `git` and `docker` via `spawn` with argument arrays (`shell: false`), explicit timeouts, and a minimal host environment (`PATH`, `SystemRoot`, `USERPROFILE`, `APPDATA`, `LOCALAPPDATA`, `ProgramData`, `ProgramFiles`, `TEMP`, `TMP`)
+- Pulls `node:20-alpine` and `postgres:16-alpine` if missing (10-minute timeout) before installing dependencies (`npm ci/install --ignore-scripts`)
+- Runs `node --test -- <testFile>` 5 times, each with a fresh `postgres:16-alpine` container on an isolated `--internal` Docker network with `DATABASE_URL`, memory/CPU/PID limits, no Docker socket, and no server env vars
+- Verdict: 5/5 pass = `not_reproduced`, 0/5 pass = `consistently_failing`, mixed = `flaky`, unexpected exit code/timeout/setup failure = `error`
+- Always cleans up containers, networks, and the temporary folder; saves each attempt (`number`, `passed`, `durationMs`, last 4,000 log chars) and short `errorMessage`
+- Project page shows pass/fail attempt marks with expandable plain-text logs
 
 ## Routes
 
