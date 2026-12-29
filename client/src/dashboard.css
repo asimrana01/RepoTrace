@@ -1,0 +1,472 @@
+.metrics,
+.charts,
+.future-grid {
+  display: grid;
+  gap: var(--gap);
+}
+.metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.metric {
+  padding: 17px 20px;
+  transition:
+    border-color var(--speed),
+    background var(--speed);
+}
+.metric:hover {
+  background: var(--hover);
+  border-color: var(--edge);
+}
+.metric-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--body);
+}
+.metric-title span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+}
+.metric .row {
+  margin: 8px 0 5px;
+}
+.metric strong,
+.ring strong {
+  font-size: 32px;
+  letter-spacing: -0.055em;
+  font-weight: 620;
+  line-height: 1.2;
+}
+.spark {
+  width: 44%;
+  height: 32px;
+  color: var(--tone);
+  overflow: visible;
+  stroke-linecap: round;
+}
+.metric small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+}
+.metric small b {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  gap: 1px;
+  color: var(--tone);
+  font-weight: 550;
+}
+.metric small {
+  flex-wrap: wrap;
+}
+.charts {
+  grid-template-columns: minmax(0, 1.94fr) minmax(295px, 1fr);
+}
+.charts .panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 318px;
+}
+.legend,
+.legend span,
+.tip > div,
+.breakdown > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.legend {
+  gap: 17px;
+  font-size: 11.5px;
+}
+.legend i,
+.breakdown i,
+.tip i,
+.marks i,
+.badge i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tone);
+  flex: none;
+}
+.plot {
+  position: relative;
+  flex: 1;
+  margin: 17px 36px 48px 48px;
+  cursor: crosshair;
+}
+.grid-line {
+  position: absolute;
+  width: 100%;
+  border-bottom: 1px dashed var(--border);
+}
+.grid-line span {
+  position: absolute;
+  right: calc(100% + 13px);
+  transform: translateY(-50%);
+}
+.grid-line span,
+.tick span {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.plot svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.tick,
+.cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+.tick span {
+  position: absolute;
+  top: calc(100% + 14px);
+  transform: translateX(-50%);
+}
+.tick i {
+  position: absolute;
+  width: 6.5px;
+  height: 6.5px;
+  transform: translate(-50%, 50%);
+  background: var(--tone);
+  border-radius: 50%;
+  border: 1.5px solid var(--panel);
+}
+.cursor {
+  border-left: 1px dashed var(--muted);
+}
+.tip {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  font-size: 12px;
+  width: 175px;
+  box-shadow: 0 7px 20px #0002;
+}
+.tip.left {
+  left: auto;
+  right: 12px;
+}
+.tip > div {
+  margin-top: 6px;
+}
+.tip b {
+  margin-left: auto;
+}
+.verdicts {
+  padding-bottom: 16px;
+}
+.ring {
+  position: relative;
+  margin: auto;
+  display: grid;
+  place-items: center;
+  width: clamp(146px, 11.4vw, 183px);
+  aspect-ratio: 1;
+}
+.ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke-width: 14;
+}
+.ring circle {
+  transition: opacity var(--speed);
+}
+.ring div {
+  text-align: center;
+  pointer-events: none;
+}
+.ring strong {
+  font-size: 27px;
+}
+.ring small {
+  font-size: 11px;
+}
+.breakdown {
+  margin: 12px 22px 0;
+  font-size: 12px;
+}
+.breakdown > div {
+  gap: 9px;
+  line-height: 25px;
+}
+.breakdown b {
+  margin-left: auto;
+  color: var(--text);
+  font-weight: 550;
+}
+.breakdown span {
+  color: var(--muted);
+  width: 38px;
+  text-align: right;
+}
+.repo-panel {
+  overflow: hidden;
+}
+.repo-name,
+.branch,
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.repo-name {
+  gap: 11px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.repo-name svg {
+  color: var(--body);
+}
+.repo-name strong {
+  font-weight: 550;
+}
+.branch {
+  font-family: JetBrains, monospace;
+  font-size: 11.5px;
+}
+.branch svg {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+.badge {
+  padding: 3px 8px;
+  font-weight: 500;
+  gap: 6px;
+  font-size: 11.5px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--tone) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tone) 18%, transparent);
+  color: var(--tone);
+  line-height: 1.35;
+}
+.badge i {
+  width: 6px;
+  height: 6px;
+}
+.repos td:last-child {
+  width: 32px;
+  color: var(--muted);
+}
+@media (max-width: 1230px) {
+  .metric {
+    padding: 15px;
+  }
+  .metric-title {
+    font-size: 12.5px;
+    gap: 8px;
+  }
+  .metric small {
+    font-size: 11px;
+  }
+  .metric strong {
+    font-size: 29px;
+  }
+  .legend {
+    gap: 10px;
+    font-size: 11px;
+  }
+  .charts {
+    grid-template-columns: minmax(0, 1fr) minmax(275px, 33%);
+  }
+}
+@media (max-width: 1080px) {
+  .metric-title {
+    font-size: 12px;
+  }
+  .metric-title span {
+    height: 24px;
+    width: 24px;
+  }
+  .metric-title svg {
+    width: 15px;
+  }
+  .metric {
+    padding: 12px;
+  }
+  .trend .panel-head {
+    align-items: start;
+    flex-direction: column;
+  }
+  .plot {
+    margin-inline: 33px 24px;
+  }
+  .metric small {
+    font-size: 10px;
+  }
+  .tick span {
+    font-size: 10px;
+  }
+}
+@media (max-width: 960px) {
+  .metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+  .metric {
+    padding: 15px 18px;
+  }
+  .charts {
+    grid-template-columns: 1fr;
+  }
+  .charts .verdicts {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    min-height: auto;
+    padding-bottom: 24px;
+  }
+  .verdicts .panel-head {
+    grid-column: 1/-1;
+  }
+  .breakdown {
+    margin-block: auto;
+  }
+  .trend .panel-head {
+    flex-direction: row;
+  }
+  .metric small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 580px) {
+  .metric {
+    padding: 12px;
+  }
+  .metric-title {
+    font-size: 11px;
+    gap: 5px;
+  }
+  .metric-title span {
+    height: 20px;
+    width: 20px;
+  }
+  .metric strong {
+    font-size: 26px;
+  }
+  .metric small {
+    font-size: 10px;
+    gap: 3px;
+  }
+  .spark {
+    height: 24px;
+  }
+  .trend .panel-head {
+    flex-direction: column;
+  }
+  .charts .trend {
+    min-height: 268px;
+  }
+  .ring {
+    width: 120px;
+  }
+  .breakdown {
+    margin: 0 12px 0 3px;
+    font-size: 11px;
+  }
+  .breakdown > div {
+    gap: 5px;
+    line-height: 28px;
+  }
+  .breakdown span {
+    width: 26px;
+  }
+  .tip {
+    width: 135px;
+    padding: 8px;
+    font-size: 10px;
+  }
+  .tick span {
+    font-size: 9px;
+  }
+  .repo-panel .link {
+    font-size: 11px;
+  }
+}
+@media (max-width: 800px) {
+  .repos,
+  .repos tbody {
+    display: block;
+  }
+  .repos thead,
+  .repos td:last-child {
+    display: none;
+  }
+  .repos tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr auto;
+    align-items: center;
+    gap: 12px 6px;
+    border-top: 1px solid var(--border);
+    padding: 15px;
+  }
+  .scroll .repos tr td {
+    border: 0;
+    padding: 0;
+    font-size: 12px;
+  }
+  .repos td:first-child {
+    grid-column: 1/-2;
+    min-width: 0;
+  }
+  .repos .repo-name {
+    max-width: 100%;
+    font-size: 12px;
+    gap: 6px;
+  }
+  .repos .repo-name span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .repos td:nth-child(6) {
+    grid-area: 1/4;
+    justify-self: end;
+  }
+  .repos td:nth-child(5) {
+    text-align: right;
+    color: var(--muted);
+  }
+  .repos td:nth-child(3)::after {
+    content: ' builds';
+    color: var(--muted);
+  }
+  .repos td:nth-child(4)::after {
+    content: ' flaky';
+    color: var(--muted);
+  }
+}
+@media (max-width: 400px) {
+  .metric-title span,
+  .breakdown span {
+    display: none;
+  }
+  .metric small {
+    flex-wrap: wrap;
+  }
+  .ring {
+    width: 108px;
+  }
+}
