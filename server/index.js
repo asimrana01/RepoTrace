@@ -1,10 +1,12 @@
 import { env } from './config/env.js';
 import { connectDatabase } from './config/db.js';
 import { createApp } from './app.js';
+import { requeueIncompleteRuns } from './runner/runQueue.js';
 
 async function startServer() {
   try {
     await connectDatabase();
+    await requeueIncompleteRuns();
     const app = createApp();
 
     app.listen(env.port, () => {

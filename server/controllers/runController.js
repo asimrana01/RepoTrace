@@ -3,6 +3,15 @@ import { Project } from '../models/Project.js';
 import { Run } from '../models/Run.js';
 import { invalidateUserAuth } from '../utils/github.js';
 
+function serializeAttempt(attempt) {
+  return {
+    number: attempt.number,
+    passed: Boolean(attempt.passed),
+    durationMs: attempt.durationMs,
+    log: typeof attempt.log === 'string' ? attempt.log : '',
+  };
+}
+
 function serializeRun(doc) {
   return {
     id: doc._id.toString(),
@@ -10,6 +19,8 @@ function serializeRun(doc) {
     sha: doc.sha,
     testFile: doc.testFile,
     status: doc.status,
+    attempts: Array.isArray(doc.attempts) ? doc.attempts.map(serializeAttempt) : [],
+    errorMessage: typeof doc.errorMessage === 'string' ? doc.errorMessage : '',
     createdAt: doc.createdAt instanceof Date ? doc.createdAt.toISOString() : doc.createdAt,
     updatedAt: doc.updatedAt instanceof Date ? doc.updatedAt.toISOString() : doc.updatedAt,
   };

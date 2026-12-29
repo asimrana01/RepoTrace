@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { decryptToken } from '../config/crypto.js';
 import { Project } from '../models/Project.js';
 import { Run } from '../models/Run.js';
+import { enqueueRun } from '../runner/runQueue.js';
 
 const SIGNATURE_HEADER_REGEX = /^sha256=([0-9a-fA-F]{64})$/;
 const SHA_REGEX = /^[0-9a-f]{40}$/i;
@@ -13,6 +14,15 @@ function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+function serializeAttempt(attempt) {
+  return {
+    number: attempt.number,
+    passed: Boolean(attempt.passed),
+    durationMs: attempt.durationMs,
+    log: typeof attempt.log === 'string' ? attempt.log : '',
+  };
+}
+
 function serializeRun(doc) {
   return {
     id: doc._id.toString(),
@@ -20,6 +30,8 @@ function serializeRun(doc) {
     sha: doc.sha,
     testFile: doc.testFile,
     status: doc.status,
+    attempts: Array.isArray(doc.attempts) ? doc.attempts.map(serializeAttempt) : [],
+    errorMessage: typeof doc.errorMessage === 'string' ? doc.errorMessage : '',
     createdAt: doc.createdAt instanceof Date ? doc.createdAt.toISOString() : doc.createdAt,
     updatedAt: doc.updatedAt instanceof Date ? doc.updatedAt.toISOString() : doc.updatedAt,
   };
@@ -137,9 +149,34 @@ export async function handleWebhook(req, res) {
       status: 'received',
     });
 
-    return res.status(201).json({ run: serializeRun(created), duplicate: false });
+    res.status(201).json({ run: serializeRun(created), duplicate: false });
+    enqueueRun(created._id.toString());
+    return;
   } catch (err) {
     if (err?.code === 11000) {
+      const resetRun = await Run.findOneAndUpdate(
+        {
+          projectId: project._id,
+          sha: normalizedSha,
+          testFile,
+          status: 'error',
+        },
+        {
+          $set: {
+            status: 'received',
+            attempts: [],
+            errorMessage: '',
+          },
+        },
+        { returnDocument: 'after' },
+      ).lean();
+
+      if (resetRun) {
+        res.status(200).json({ run: serializeRun(resetRun), duplicate: true });
+        enqueueRun(resetRun._id.toString());
+        return;
+      }
+
       const existing = await Run.findOne({
         projectId: project._id,
         sha: normalizedSha,

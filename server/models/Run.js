@@ -9,6 +9,36 @@ export const RUN_STATUSES = [
   'error',
 ];
 
+export const MAX_ATTEMPT_LOG_CHARS = 4_000;
+
+const attemptSchema = new mongoose.Schema(
+  {
+    number: {
+      type: Number,
+      required: true,
+      min: 1,
+      max: 5,
+    },
+    passed: {
+      type: Boolean,
+      required: true,
+    },
+    durationMs: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+    log: {
+      type: String,
+      default: '',
+      maxlength: MAX_ATTEMPT_LOG_CHARS,
+    },
+  },
+  {
+    _id: false,
+  },
+);
+
 const runSchema = new mongoose.Schema(
   {
     projectId: {
@@ -32,6 +62,14 @@ const runSchema = new mongoose.Schema(
       enum: RUN_STATUSES,
       default: 'received',
       required: true,
+    },
+    attempts: {
+      type: [attemptSchema],
+      default: [],
+    },
+    errorMessage: {
+      type: String,
+      default: '',
     },
   },
   {
