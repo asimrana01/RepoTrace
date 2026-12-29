@@ -62,7 +62,10 @@ function buildWorkflowSnippet() {
       if (!res.ok) {
         throw new Error(\`ReproTrace webhook returned HTTP \${res.status}\`);
       }
-    '`;
+    '`
+    .split('\n')
+    .map((line) => (line.length > 0 ? `      ${line}` : line))
+    .join('\n');
 }
 
 const WORKFLOW_SNIPPET = buildWorkflowSnippet();
@@ -461,6 +464,10 @@ export default function ProjectView({ projectId, onBack, onSessionExpired }) {
           <code>{'{ repo, sha, testFile }'}</code> to <code>REPROTRACE_URL/webhook</code>, signed
           with HMAC-SHA256 in the <code>x-signature-256</code> header. Set <code>TEST_FILE</code> to
           your failing test file path.
+        </p>
+        <p className="setup-description">
+          Paste at the very start of an empty line, under your last step. This assumes steps are
+          indented by 6 spaces.
         </p>
         <pre className="code-block">
           <code>{WORKFLOW_SNIPPET}</code>
