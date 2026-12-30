@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { Project } from '../models/Project.js';
+import { ActionsRun } from '../models/ActionsRun.js';
 import { Run } from '../models/Run.js';
 import { invalidateUserAuth } from '../utils/github.js';
 
@@ -18,6 +19,9 @@ function serializeRun(doc) {
     projectId: doc.projectId.toString(),
     sha: doc.sha,
     testFile: doc.testFile,
+    branch: doc.branch,
+    workflowRunId: doc.workflowRunId,
+    jobId: doc.jobId,
     status: doc.status,
     attempts: Array.isArray(doc.attempts) ? doc.attempts.map(serializeAttempt) : [],
     errorMessage: typeof doc.errorMessage === 'string' ? doc.errorMessage : '',
@@ -42,6 +46,7 @@ export async function listProjectRuns(req, res) {
     return res.status(404).json({ error: 'Project not found.' });
   }
 
-  const runs = await Run.find({ projectId: project._id }).sort({ createdAt: -1 }).lean();
+  const lists = await Promise.all([Run, ActionsRun].map(Model => Model.find({ projectId: project._id }).select('-review').lean()));
+  const runs = lists.flat().sort((a, b) => b.createdAt - a.createdAt);
   return res.status(200).json({ runs: runs.map(serializeRun) });
 }

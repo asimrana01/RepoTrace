@@ -71,6 +71,11 @@ export async function loadWorkspace(mode, connected) {
 
 export const api = {
   logout: logoutUser,
+  async activity(signal) {
+    const response = await fetch('/api/activity', { signal, cache: 'no-store' });
+    if (!response.ok) throw Error('Activity unavailable.');
+    return response.json();
+  },
   async available(sample) {
     if (sample) return catalog;
     const { repos } = await checked(fetchUserRepos());

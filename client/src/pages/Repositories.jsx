@@ -192,6 +192,20 @@ function Setup({ project }) {
       notify(e.message);
     }
   }
+  if (!sample && project.fullName === 'asimrana01/Sample_Repo') {
+    return (
+      <section className="panel pad stack">
+        <h2>GitHub Actions · Docker retries</h2>
+        <p>On pushes and pull requests, CI reruns each failing test file five times with fresh Node.js
+          and PostgreSQL containers. ReproTrace checks GitHub for completed reports every 30 seconds while
+          the server is running. Successful first attempts do not create a failure report.</p>
+        <a className="link" target="_blank" rel="noreferrer"
+          href="https://github.com/asimrana01/Sample_Repo/actions/workflows/ci.yml">
+          View workflow <ExternalLink/>
+        </a>
+      </section>
+    );
+  }
   return (
     <section className="panel pad stack">
       <h2>GitHub Actions setup</h2>

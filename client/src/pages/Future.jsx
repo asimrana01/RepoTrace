@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   Users,
   BrainCircuit,
+  ScanSearch,
   ArrowRight,
   Check,
   Minus,
@@ -223,6 +224,13 @@ export function Roadmap({ go }) {
       <h1>Future plans</h1>
       <div className="future-grid">
         {[
+          [
+            'investigations',
+            ScanSearch,
+            '2',
+            'Investigations',
+            'Explore root causes, proposed patches and simulated validation using sample data.',
+          ],
           [
             'ml-model',
             BrainCircuit,

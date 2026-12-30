@@ -1,7 +1,7 @@
 services:
   mongo:
     image: mongo:8.0
-    container_name: reprotrace-mongo
+    container_name: reprotrace-mongo-v2
     restart: unless-stopped
     ports:
       - "127.0.0.1:27017:27017"

@@ -5,7 +5,14 @@ import {
   GitBranch,
   Check,
   X,
-  RotateCw,
+  Play,
+  Boxes,
+  ScanSearch,
+  CalendarClock,
+  Database,
+  GitCommitHorizontal,
+  FileDiff,
+  LoaderCircle,
   ThumbsUp,
   ThumbsDown,
   ExternalLink,
@@ -27,10 +34,8 @@ function ProjectFilter({ value, onChange }) {
 }
 
 function Attempts({ run, go }) {
-  const { reports, projects, sample } = useWorkspace();
-  const report = reports.find((r) => r.file === run.testFile);
-  const [index, choose] = useState(0);
-  const current = run.attempts[index];
+  const { projects, sample } = useWorkspace();
+  const [index, choose] = useState(null);
   const repo = projects.find((p) => p.id === run.projectId);
   return (
     <div className="attempts stack">
@@ -39,6 +44,12 @@ function Attempts({ run, go }) {
           {repo?.fullName} · {run.sha.slice(0, 7)}
         </h3>
         <div className="inline wrap">
+          {!sample && repo && run.jobId && (
+            <a className="control" target="_blank" rel="noreferrer"
+              href={'https://github.com/' + repo.fullName + '/actions/runs/' + run.workflowRunId + '/job/' + run.jobId}>
+              GitHub Actions <ExternalLink />
+            </a>
+          )}
           {!sample && repo && (
             <a
               className="control"
@@ -49,31 +60,31 @@ function Attempts({ run, go }) {
               View commit <ExternalLink />
             </a>
           )}
-          {report && run.status === 'flaky' && (
-            <button className="control" onClick={() => go('/investigations/' + report.id)}>
+          {run.status === 'flaky' && (
+            <button className="control action" onClick={() => go('/investigations/' + run.id)}>
               Open investigation <ChevronRight />
             </button>
           )}
         </div>
       </div>
       {run.errorMessage && <p>{run.errorMessage}</p>}
-      {current ? (
-        <>
-          <div className="inline wrap">
-            {run.attempts.map((a, i) => (
-              <button
-                key={a.number}
-                className="control"
-                aria-pressed={index === i}
-                onClick={() => choose(i)}
-              >
-                {a.passed ? <Check className="success" /> : <X className="error" />}Attempt {a.number} ·{' '}
-                {a.durationMs} ms
+      {run.attempts.length ? (
+        <div className="attempt-list">
+          {run.attempts.map((a, i) => (
+            <div key={a.number}>
+              <button className="attempt-toggle" aria-expanded={index === i}
+                onClick={() => choose(index === i ? null : i)}>
+                <ChevronRight className={index === i ? 'rotate' : ''} />
+                <strong>Attempt {a.number}</strong>
+                <span className={a.passed ? 'success' : 'error'}>
+                  {a.passed ? <Check /> : <X />} {a.passed ? 'Passed' : 'Failed'}
+                </span>
+                <small>{a.durationMs} ms</small>
               </button>
-            ))}
-          </div>
-          <pre>{current.log || 'No output captured.'}</pre>
-        </>
+              {index === i && <pre>{a.log || 'No output captured.'}</pre>}
+            </div>
+          ))}
+        </div>
       ) : (
         <p>No attempts recorded yet.</p>
       )}
@@ -114,14 +125,11 @@ export function RunTable({ runs, go, id }) {
                       {r.testFile}
                     </button>
                     <small className="mono">
-                      {r.sha.slice(0, 7)} {r.branch && ' · ' + r.branch}
+                      {r.sha.slice(0, 7)} {r.branch && ' · ' + r.branch}{r.jobId && ' · GitHub Actions'}
                     </small>
                   </td>
                   <td>
                     <Badge status={r.status} />
-                    {r.status === 'consistently_failing' && (
-                      <small>AI skipped — deterministic failure</small>
-                    )}
                   </td>
                   <td>
                     <div className="marks">
@@ -136,15 +144,11 @@ export function RunTable({ runs, go, id }) {
                   <td>{r.attempts.length ? (duration / 1000).toFixed(2) + 's' : '—'}</td>
                   <td>{dateTime(r.createdAt)}</td>
                 </tr>
-                <tr className="detail">
+                {open && <tr className="detail">
                   <td colSpan="5">
-                    <div className={open ? 'expand open' : 'expand'} inert={!open}>
-                      <div>
-                        <Attempts run={r} go={go} />
-                      </div>
-                    </div>
+                    <Attempts run={r} go={go} />
                   </td>
-                </tr>
+                </tr>}
               </Fragment>
             );
           })}
@@ -158,7 +162,7 @@ export function HistoryPage({ go, id, params }) {
   const { runs } = useWorkspace();
   const [query, setQuery] = useState(params.get('file') || '');
   const [repo, choose] = useState(params.get('repo') || '');
-  const [filter, setFilter] = useState('');
+  const [filter, setFilter] = useState(params.get('status') === 'not_reproduced' ? 'not_reproduced' : '');
   const visible = runs.filter(
     (r) =>
       (!repo || repo === r.projectId) &&
@@ -273,150 +277,197 @@ export function Registry({ go, params }) {
   );
 }
 
-function Report({ item, go }) {
-  const { feedback, setFeedback, runs } = useWorkspace();
-  const state = feedback[item.id] || {};
-  const [busy, setBusy] = useState(false);
-  function save(changes) {
-    setFeedback((prev) => ({ ...prev, [item.id]: { ...prev[item.id], ...changes } }));
-  }
-  async function validate() {
-    setBusy(true);
-    await new Promise((resolve) => setTimeout(resolve, 1200));
-    save({ last: new Date().toLocaleTimeString() });
-    setBusy(false);
-  }
-  const run = runs.find((r) => r.testFile === item.file);
+function Patch({ diff }) {
+  const [open, setOpen] = useState(false);
+  const lines = diff.trimEnd().split('\n');
+  const tone = line => /^\+(?!\+\+)/.test(line) ? 'add' : /^-(?!--)/.test(line) ? 'del' : '';
   return (
-    <article className="panel pad stack">
+    <div className="patch-box">
+      <button className="patch-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <ChevronRight className={open ? 'rotate' : ''} />
+        <FileDiff /> Proposed patch
+        <span className="mono"><b className="success">+{lines.filter(l => tone(l) === 'add').length}</b>
+          {'  '}<b className="error">−{lines.filter(l => tone(l) === 'del').length}</b></span>
+      </button>
+      {open && <div className="patch-content">
+        <pre className="diff">{lines.map((line, i) => (
+          <span key={i} className={tone(line)}>{line}{'\n'}</span>
+        ))}</pre>
+        <CopyButton text={diff}>Copy patch</CopyButton>
+      </div>}
+    </div>
+  );
+}
+
+function SampleReport({ item, run, go }) {
+  const { feedback, setFeedback, projects, activity, simulate } = useWorkspace();
+  const { report, review, verdict } = feedback[run.id] || {};
+  const job = activity.local.find(entry => entry.runId === run.id);
+  const validating = !!job;
+  const passed = review?.passed === 30;
+  const status = validating ? 'running' : review?.decision || (passed ? 'Validated' :
+    report ? (report.diff ? 'Ready to validate' : 'Needs Review') : 'Flaky');
+  const repo = projects.find(p => p.id === run.projectId);
+  function save(changes) {
+    setFeedback(prev => ({ ...prev, [run.id]: { ...prev[run.id], ...changes } }));
+  }
+  function start() {
+    save({ report: item || {
+      category: 'Cause undetermined', cause: 'No sample diagnosis is available for this file.',
+    } });
+  }
+  function validate() {
+    save({ review: null });
+    simulate(run);
+  }
+  function decide(decision) {
+    save({ review: { ...review, decision } });
+  }
+
+  return (
+    <article className="panel pad stack investigation">
       <div className="row wrap">
-        <h2 className="mono">{item.file}</h2>
-        <Badge
-          status={busy ? 'running' : state.decision || (item.diff ? 'Validated' : 'Needs Human Review')}
-        />
-      </div>
-      <div className="row wrap rule">
-        <div>
-          <small>Root cause · {item.confidence}% confidence</small>
-          <h2>{item.category}</h2>
+        <div className="case-title">
+          <small className="inline wrap">{repo?.fullName}
+            <span className="mono"><GitCommitHorizontal size={15} /> {run.sha.slice(0, 7)}</span>
+            Sample data
+          </small>
+          <h2 className="mono">{run.testFile}</h2>
         </div>
-        <button className="control" onClick={() => go('/runs/' + run.id)}>
-          View evidence <ChevronRight />
+        <Badge status={status} />
+      </div>
+      <div className="row wrap">
+        <button className="link" onClick={() => go('/runs/' + run.id)}>
+          View {run.attempts.length} attempts <ChevronRight size={15} />
         </button>
+        {!report && <button className="control action" onClick={start}>
+          <ScanSearch /> Start investigation
+        </button>}
       </div>
-      <p>
-        {item.cause} {item.evidence}
-      </p>
-      {item.diff && (
-        <div>
-          <div className="row">
-            <h3>Proposed patch</h3>
-            <CopyButton text={item.diff}>Copy Patch</CopyButton>
+      {report && <>
+        <section className="rule cause">
+          <div className="row wrap">
+            <div><small>Root cause</small><h2>{report.category}</h2></div>
+            {report.confidence != null && <div className="confidence">
+              <div className="row"><small>Confidence</small><strong>{report.confidence}%</strong></div>
+              <progress aria-label="Confidence" max={100} value={report.confidence} />
+            </div>}
           </div>
-          <pre className="diff">
-            {item.diff
-              .trimEnd()
-              .split('\n')
-              .map((line, i) => (
-                <span
-                  key={i}
-                  className={/^\+(?!\+\+)/.test(line) ? 'add' : /^-(?!--)/.test(line) ? 'del' : ''}
-                >
-                  {line}
-                  {'\n'}
-                </span>
-              ))}
-          </pre>
-        </div>
-      )}
-      <div className="row wrap rule">
-        <div role="status">
-          <h3 className={busy ? '' : item.diff ? 'success' : 'error'}>
-            {busy ? 'Running sandbox validation…' : item.validation}
-          </h3>
-          {state.last && <small>Sample validation completed at {state.last}</small>}
-        </div>
-        <div className="inline wrap">
-          <button className="control" disabled={busy} onClick={validate}>
-            <RotateCw />
-            Re-run Validation
-          </button>
-          {item.diff && (
-            <>
-              <button
-                className="control"
-                disabled={busy}
-                aria-pressed={state.decision === 'Rejected'}
-                onClick={() => save({ decision: 'Rejected' })}
-              >
-                <X />
-                Reject Fix
-              </button>
-              <button
-                className="control primary"
-                disabled={busy}
-                aria-pressed={state.decision === 'Accepted'}
-                onClick={() => save({ decision: 'Accepted' })}
-              >
-                <Check />
-                Accept Fix
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-      <div className="row wrap rule">
-        <h3>{state.verdict ? 'Verdict marked ' + state.verdict : 'Was the verdict accurate?'}</h3>
-        <div className="inline wrap">
-          {['accurate', 'incorrect'].map((v, i) => (
-            <button
-              className="control"
-              key={v}
-              aria-pressed={state.verdict === v}
-              onClick={() => save({ verdict: v })}
-            >
-              {i ? <ThumbsDown /> : <ThumbsUp />}
-              {i ? 'Incorrect' : 'Verdict Accurate'}
+          <p>{report.cause}</p>
+          <small>{report.evidence}</small>
+        </section>
+        {report.diff ? <>
+          <Patch diff={report.diff} />
+          <div className="row wrap">
+            <div>
+              <h3>Patch validation</h3>
+              <small>Simulation · 30 reruns in 5 containers</small>
+            </div>
+            <button className="control action" disabled={validating} onClick={validate}>
+              {validating ? <LoaderCircle className="spin" /> : <Play />}
+              {validating ? 'Validating…' : review ? 'Validate again' : 'Validate patch'}
             </button>
-          ))}
+          </div>
+          {(validating || review) && <div className="validation-state" role="status">
+            <div className="row wrap">
+              <span className="inline"><Boxes size={18} />
+                Simulated containers <strong>{job?.count ?? 0}</strong>
+              </span>
+              {validating ? <span>Simulating reruns · {job.total}/30</span>
+                : review && <strong className={passed ? 'success' : 'error'}>
+                  {review.error || (review.passed + '/' + review.total + ' reruns passed')}
+                </strong>}
+            </div>
+            {validating && <progress aria-label="Reruns completed" value={job.total} max={30} />}
+          </div>}
+          {passed && !validating && <div className="row wrap">
+            <small>{review.decision ? 'Patch ' + review.decision.toLowerCase() + '. ' : ''}
+              Sample decision only.</small>
+            <div className="inline">
+              {review.decision !== 'Rejected' && <button className="control" onClick={() => decide('Rejected')}><X /> Reject</button>}
+              {review.decision !== 'Accepted' && <button className="control action" onClick={() => decide('Accepted')}><Check /> Accept patch</button>}
+            </div>
+          </div>}
+        </> : <div className="validation-state">
+          <h3>Manual review needed</h3>
+          <p>{report.validation || 'No verified patch is available for this failure.'}</p>
+        </div>}
+        <div className="row wrap rule">
+          <small>Was the verdict accurate?</small>
+          <div className="inline">
+            {['accurate', 'incorrect'].map((v, i) => (
+              <button className="control" key={v} aria-pressed={verdict === v}
+                onClick={() => save({ verdict: v })}>
+                {i ? <ThumbsDown /> : <ThumbsUp />}{i ? 'Incorrect' : 'Accurate'}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      </>}
     </article>
   );
 }
 
-export function Investigations({ go, id, params }) {
-  const { reports, runs, sample } = useWorkspace();
-  const [repo, choose] = useState(params.get('repo') || '');
-  const items = reports.filter(
-    (item) =>
-      (!id || id === item.id) &&
-      (!repo || runs.some((r) => r.testFile === item.file && r.projectId === repo)),
+function PlannedInvestigation({ go, id }) {
+  const { runs, changeMode } = useWorkspace();
+  const run = runs.find(r => r.id === id);
+  return (
+    <div className="stack">
+      <div className="page-head"><h1>Investigations</h1></div>
+      <section className="panel phase-notice">
+        <span className="phase-icon"><CalendarClock size={25} /></span>
+        <div className="stack">
+          <div>
+            <h2>Planned in Phase 2</h2>
+            <p>Live API currently reproduces failures and classifies the results.
+              Switch to Sample Data to explore root cause analysis, proposed patches and simulated validation.</p>
+          </div>
+          <div className="inline wrap">
+            <button className="control action" onClick={() => {
+              changeMode('sample');
+              go('/investigations');
+            }}>
+              <Database /> Preview with sample data
+            </button>
+            <button className="control" onClick={() => go(run ? '/runs/' + run.id : '/runs')}>
+              {run ? 'Back to build' : 'Build history'}
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
   );
+}
+
+export function Investigations(props) {
+  const { sample } = useWorkspace();
+  return sample ? <SampleInvestigations {...props} /> : <PlannedInvestigation {...props} />;
+}
+
+function SampleInvestigations({ go, id, params }) {
+  const { reports, runs } = useWorkspace();
+  const [repo, choose] = useState(params.get('repo') || '');
+  const matches = runs.filter(r => r.status === 'flaky' && (!repo || r.projectId === repo));
+  const byRun = matches.find(r => r.id === id);
+  const items = byRun
+    ? [{ run: byRun, item: reports.find(item => item.file === byRun.testFile) }]
+    : reports.filter(item => !id || item.id === id).map(item => ({
+        item, run: matches.find(r => r.testFile === item.file),
+      })).filter(entry => entry.run);
   return (
     <div className="stack">
       <div className="page-head">
         <h1>Investigations</h1>
-        {id ? (
-          <button className="control" onClick={() => go('/investigations')}>
-            All reports
-          </button>
-        ) : (
-          <ProjectFilter value={repo} onChange={choose} />
-        )}
+        {id ? <button className="control" onClick={() => go('/investigations')}>All investigations</button>
+          : <ProjectFilter value={repo} onChange={choose} />}
       </div>
-      {items.map((item) => (
-        <Report key={item.id} item={item} go={go} />
-      ))}
-      {!items.length && (
-        <div className="panel">
-          <Empty>
-            {sample
-              ? 'No reports for this selection.'
-              : 'Investigation reports and patch validation are available in Sample Data only.'}
-          </Empty>
-        </div>
-      )}
+      <div className="preview-note inline wrap">
+        <span className="planned"><CalendarClock size={15} /> Phase 2 preview</span>
+        <p>All diagnoses, confidence scores, patches and validation results use sample data.
+          No containers run and no repository changes are made.</p>
+      </div>
+      {items.map(({ run, item }) => <SampleReport key={run.id} item={item} run={run} go={go} />)}
+      {!items.length && <div className="panel"><Empty>No sample builds for this selection.</Empty></div>}
     </div>
   );
 }

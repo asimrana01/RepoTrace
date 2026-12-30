@@ -18,6 +18,7 @@ const projectSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    actionsCheckedAt: Date,
     webhookSecret: {
       type: String,
       required: true,

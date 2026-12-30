@@ -11,6 +11,9 @@ import {
   ArrowDownRight,
   ChartNoAxesCombined,
   ChartPie,
+  Boxes,
+  GitCommitHorizontal,
+  ExternalLink,
 } from 'lucide-react';
 import { useWorkspace } from '../context/DataModeContext.jsx';
 import { registry } from '../services/reprotraceApi.js';
@@ -241,6 +244,53 @@ function Verdicts({ runs }) {
   );
 }
 
+function ContainerActivity({ repo, go }) {
+  const { projects, activity, sample } = useWorkspace();
+  const visible = entry => !repo || entry.projectId === repo;
+  const local = (activity?.local || []).filter(visible);
+  const hosted = (activity?.hosted || []).filter(visible);
+  const total = local.reduce((sum, entry) => sum + entry.count, 0);
+  return (
+    <section className="panel activity-panel">
+      <div className="panel-head wrap">
+        <h2><Boxes /> Container activity</h2>
+        <div className="inline wrap">
+          <small>{sample ? 'Simulation' : !activity ? 'Connecting…' :
+            activity.local ? 'Live · Docker Desktop' : 'Docker unavailable'}</small>
+          {activity?.local && <strong className="active-count">{total} active</strong>}
+        </div>
+      </div>
+      {activity && !local.length && !hosted.length && activity.local && (
+        <p>{sample ? 'Validate a sample patch to track its commit here.' : 'No local containers running.'}</p>
+      )}
+      {[...local, ...hosted].map(entry => {
+        const project = projects.find(p => p.id === entry.projectId);
+        if (!project) return null;
+        const remote = !!entry.workflowRunId;
+        const validating = sample && entry.kind === 'validation';
+        const link = <><GitCommitHorizontal size={16} />{entry.sha.slice(0, 7)}</>;
+        return (
+          <div className="activity-line row wrap" key={entry.workflowRunId || entry.runId + entry.kind}>
+            <div className="inline wrap">
+              {remote ? <a className="link mono" href={'https://github.com/' + project.fullName + '/actions/runs/' + entry.workflowRunId}
+                target="_blank" rel="noreferrer">{link}<ExternalLink size={13} /></a>
+                : <button className="link mono" onClick={() => go((validating ? '/investigations/' : '/runs/') + entry.runId)}>{link}</button>}
+              <strong>{project.fullName}</strong>
+            </div>
+            <div className="inline wrap">
+              <small>{remote ? 'GitHub Actions · hosted count unavailable' : validating ?
+                'Phase 2 preview · ' + entry.total + '/30' : 'Test rerun'}</small>
+              <b>{remote ? 'In progress' : entry.count == null ? 'Unavailable' :
+                entry.count + (entry.count === 1 ? ' container' : ' containers')}</b>
+            </div>
+          </div>
+        );
+      })}
+      {activity && !activity.hosted && <p>GitHub activity unavailable. Check your GitHub connection.</p>}
+    </section>
+  );
+}
+
 export default function Overview({ go }) {
   const { projects, runs, sample } = useWorkspace();
   const [repo, choose] = useState('');
@@ -254,7 +304,7 @@ export default function Overview({ go }) {
       label: date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
       total: 0,
       flaky: 0,
-      validated: 0,
+      notReproduced: 0,
       active: new Set(),
     };
   });
@@ -270,10 +320,10 @@ export default function Overview({ go }) {
     day.total++;
     day.active.add(run.projectId);
     if (run.status === 'flaky') day.flaky++;
-    if (run.validated) day.validated++;
+    if (run.status === 'not_reproduced') day.notReproduced++;
   }
   const countOpen = (list) => registry(list, sample).filter((t) => t.status !== 'Fixed').length;
-  const countFixed = (list) => list.filter((r) => r.validated).length;
+  const countNotReproduced = (list) => list.filter((r) => r.status === 'not_reproduced').length;
   const compare = Number(range) <= 14;
   const note = compare ? 'vs previous ' + range + ' days' : 'in selected period';
   const link = (path) => () => go(path + (repo ? '?repo=' + repo : ''));
@@ -335,15 +385,16 @@ export default function Overview({ go }) {
         />
         <Metric
           icon={ShieldCheck}
-          title="Validated fixes"
-          value={sample ? countFixed(recent) : '—'}
+          title="Not reproduced"
+          value={countNotReproduced(recent)}
           tone="green"
-          note={sample ? note : 'No validation data'}
-          change={sample && compare ? countFixed(recent) - countFixed(previous) : undefined}
-          line={days.map((d) => d.validated)}
-          go={link('/investigations')}
+          note={note}
+          change={compare ? countNotReproduced(recent) - countNotReproduced(previous) : undefined}
+          line={days.map((d) => d.notReproduced)}
+          go={() => go('/runs?status=not_reproduced' + (repo ? '&repo=' + repo : ''))}
         />
       </div>
+      <ContainerActivity repo={repo} go={go} />
       <div className="charts">
         <Trends days={days} />
         <Verdicts runs={recent} />

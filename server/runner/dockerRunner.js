@@ -320,6 +320,7 @@ export function computeVerdict(attempts) {
 }
 
 export async function executeRun(run, project) {
+  const labels = ['--label', 'reprotrace.run=' + run._id, '--label', 'reprotrace.task=retry'];
   const runId = run._id.toString();
   const shortRunId = runId.slice(-8);
   const fullName = project?.fullName;
@@ -434,6 +435,7 @@ export async function executeRun(run, project) {
         'docker',
         [
           'run',
+          ...labels,
           '--rm',
           '--name',
           installContainerName,
@@ -452,6 +454,7 @@ export async function executeRun(run, project) {
           'npm',
           installSubcmd,
           '--ignore-scripts',
+          '--no-fund', '--no-audit',
         ],
         { timeoutMs: INSTALL_TIMEOUT_MS },
       );
@@ -490,11 +493,13 @@ export async function executeRun(run, project) {
           'docker',
           [
             'run',
+            ...labels,
             '-d',
             '--name',
             pgContainerName,
             '--network',
             networkName,
+            '--tmpfs', '/var/lib/postgresql/data',
             '--network-alias',
             'postgres',
             '--memory=512m',
@@ -527,6 +532,7 @@ export async function executeRun(run, project) {
           'docker',
           [
             'run',
+            ...labels,
             '--rm',
             '--name',
             testContainerName,
@@ -550,6 +556,7 @@ export async function executeRun(run, project) {
             NODE_IMAGE,
             'node',
             '--test',
+            '--test-reporter=tap',
             '--',
             testFile,
           ],

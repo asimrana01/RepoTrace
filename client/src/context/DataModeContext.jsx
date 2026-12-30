@@ -20,7 +20,55 @@ export function DataModeProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const sample = mode === 'sample';
 
+  const [activity, setActivity] = useState(null);
+  const [simulation, setSimulation] = useState({});
+  const account = data?.user?.username;
+  const running = data?.runs.some(r => r.status === 'running');
+  useEffect(() => {
+    if (sample || !account) return;
+    let timer;
+    const controller = new AbortController();
+    async function poll() {
+      let delay = 8500;
+      try {
+        const snapshot = await api.activity(AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]));
+        if (controller.signal.aborted) return;
+        setActivity(snapshot);
+        if (snapshot.local?.length || running) delay = 1200;
+      } catch {
+        if (!controller.signal.aborted) setActivity({ local: null, hosted: null });
+      }
+      if (!controller.signal.aborted) timer = setTimeout(poll, delay);
+    }
+    poll();
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [sample, account, version, running]);
+
+  const simulating = Object.keys(simulation).length > 0;
+  useEffect(() => {
+    if (!simulating) return;
+    const timer = setInterval(() => {
+      setSimulation(prev => Object.fromEntries(Object.entries(prev).map(([id, job]) =>
+        [id, { ...job, total: Math.min(30, job.total + 5) }])));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [simulating]);
+  useEffect(() => {
+    for (const [id, job] of Object.entries(simulation)) {
+      if (job.total < 30) continue;
+      setFeedback(prev => ({ ...prev, [id]: { ...prev[id], review: { passed: 30, total: 30 } } }));
+      setSimulation(prev => { const next = { ...prev }; delete next[id]; return next; });
+    }
+  }, [simulation]);
+
+  const simulatedJobs = Object.values(simulation);
+  const monitor = sample ? {
+    hosted: [],
+    local: simulatedJobs.map(job => ({ ...job, kind: 'validation', count: 5 })),
+  } : activity;
   const changeMode = useCallback((next) => {
+    setActivity(null);
+    setSimulation({});
     setData(null);
     setMode(next);
     localStorage.setItem(modeKey, next);
@@ -50,8 +98,8 @@ export function DataModeProvider({ children }) {
           setData({ user: null, projects: [], runs: [], reports: [], registry: [] });
           notify(error.message);
         } else {
-          changeMode('sample');
-          notify('Live API unavailable. Showing sample data.');
+          if (!background) setData({ unavailable: true, projects: [], runs: [], reports: [], registry: [] });
+          notify('Live API unavailable. Retrying automatically.');
         }
       } finally {
         clearTimeout(timer);
@@ -64,7 +112,7 @@ export function DataModeProvider({ children }) {
       expired = true;
       clearInterval(timer);
     };
-  }, [mode, connected, version, changeMode, sample]);
+  }, [mode, connected, version, sample]);
 
   async function connect(repo) {
     if (sample) setConnected((ids) => [...ids, repo.id]);
@@ -90,6 +138,10 @@ export function DataModeProvider({ children }) {
     notify,
     connect,
     disconnect,
+    activity: monitor,
+    simulate: (run) => setSimulation(prev => ({
+      ...prev, [run.id]: { runId: run.id, sha: run.sha, projectId: run.projectId, total: 0 },
+    })),
     feedback,
     setFeedback,
     refresh: () => setVersion((v) => v + 1),

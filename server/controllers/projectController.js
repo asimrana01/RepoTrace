@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import { decryptToken, encryptToken } from '../config/crypto.js';
 import { Project } from '../models/Project.js';
+import { ActionsRun } from '../models/ActionsRun.js';
 import { Run } from '../models/Run.js';
 import { User } from '../models/User.js';
 import {
@@ -245,7 +246,7 @@ export async function deleteProject(req, res) {
     return res.status(404).json({ error: 'Project not found.' });
   }
 
-  await Run.deleteMany({ projectId: deleted._id });
+  await Promise.all([Run, ActionsRun].map(Model => Model.deleteMany({ projectId: deleted._id })));
 
   return res.status(204).end();
 }

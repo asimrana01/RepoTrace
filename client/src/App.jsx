@@ -37,13 +37,13 @@ const monitor = [
   ['/', 'Overview', LayoutDashboard],
   ['/runs', 'Build history', History],
   ['/registry', 'Flaky tests', FlaskConical],
-  ['/investigations', 'Investigations', ScanSearch],
 ];
 const manage = [
   ['/repositories', 'Repositories', BookMarked],
   ['/account', 'Settings', Settings2],
 ];
 const plans = [
+  ['/investigations', 'Investigations', ScanSearch],
   ['/team', 'Team management', Users],
   ['/ml-model', 'ML model', BrainCircuit],
 ];
@@ -130,7 +130,7 @@ function Finder({ type, go, close }) {
         ...runs.map((r) => [r.testFile, r.sha.slice(0, 7), '/runs/' + r.id]),
       ]
     : [
-        ...reports.map((r) => [r.validation, r.file, '/investigations/' + r.id]),
+        ...reports.map((r) => ['Investigate flaky test', r.file, '/investigations/' + r.id]),
         ...registry
           .slice(0, 3)
           .map(({ run, last }) => [run.testFile, 'Flaky · ' + ago(last), '/runs/' + run.id]),
@@ -228,9 +228,15 @@ function Sidebar({ current, go }) {
   );
 }
 
-function Header({ title, toggle, theme, setTheme, show }) {
+function Header({ title, toggle, theme, setTheme, show, go }) {
   const { sample, changeMode, registry } = useWorkspace();
   const [read, setRead] = useState(false);
+  function switchSource(next) {
+    changeMode(next);
+    if (location.pathname.startsWith('/investigations')) go('/investigations');
+    else if (location.pathname.startsWith('/runs')) go('/runs');
+    else if (location.pathname.startsWith('/projects/')) go('/repositories');
+  }
   return (
     <header>
       <button className="icon desktop" aria-label="Toggle sidebar" onClick={toggle}>
@@ -260,7 +266,7 @@ function Header({ title, toggle, theme, setTheme, show }) {
           <button
             aria-pressed={!sample}
             onClick={() => {
-              if (sample) changeMode('live');
+              if (sample) switchSource('live');
             }}
           >
             <Radio />
@@ -269,7 +275,7 @@ function Header({ title, toggle, theme, setTheme, show }) {
           <button
             aria-pressed={sample}
             onClick={() => {
-              if (!sample) changeMode('sample');
+              if (!sample) switchSource('sample');
             }}
           >
             <Database />
@@ -302,7 +308,7 @@ function Header({ title, toggle, theme, setTheme, show }) {
 }
 
 export default function App() {
-  const { ready, user, mode, notice, notify } = useWorkspace();
+  const { ready, user, mode, notice, notify, unavailable } = useWorkspace();
   const [url, setUrl] = useState(location.pathname + location.search);
   const [collapsed, setCollapsed] = useState(false);
   const [mobile, setMobile] = useState(false);
@@ -360,15 +366,17 @@ export default function App() {
       )}
       <Sidebar current={current} go={go} />
       <div className="workspace">
-        <Header {...{ title, toggle, theme, setTheme, show }} />
+        <Header {...{ title, toggle, theme, setTheme, show, go }} />
         <main key={mode + url}>
           {!ready ? (
             <Empty>Loading workspace…</Empty>
+          ) : unavailable && Page !== Investigations ? (
+            <Empty>Live API unavailable. Retrying automatically.</Empty>
           ) : !Page ? (
             <Empty>
               Page unavailable. <button onClick={() => go('/')}>Open overview</button>
             </Empty>
-          ) : user || [Team, Model, Roadmap].includes(Page) ? (
+          ) : user || [Investigations, Team, Model, Roadmap].includes(Page) ? (
             <Page go={go} id={id} params={new URLSearchParams(query)} />
           ) : (
             <section className="panel pad login stack">
@@ -398,6 +406,8 @@ export default function App() {
               Open a repository for GitHub Actions setup. In Build history, select a run to inspect all
               five attempts. A mixture of passes and failures marks a flaky test.
             </p>
+            <p>Live API stops at classification. Switch to Sample Data to preview Phase 2 investigations,
+              root cause analysis and patch validation.</p>
             <button className="control" onClick={() => go('/roadmap')}>
               Explore future plans <Layers3 />
             </button>

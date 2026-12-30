@@ -102,17 +102,6 @@ td small {
   padding: 0;
   border: none;
 }
-.expand {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 200ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-.expand.open {
-  grid-template-rows: 1fr;
-}
-.expand > div {
-  overflow: hidden;
-}
 .attempts {
   padding: 20px;
   background: var(--inset);
@@ -313,4 +302,124 @@ dialog::backdrop {
   .dialog-body {
     grid-template-columns: 100%;
   }
+}
+
+/* Investigations and runner activity */
+.attempt-list pre { white-space: pre-wrap; }
+.control.action {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--bg);
+  font-weight: 600;
+  box-shadow: 0 1px 2px #061c1714;
+}
+.control.action svg { color: inherit; }
+.control.action:hover { background: color-mix(in srgb, var(--accent) 84%, var(--text)); }
+.attempt-list, .patch-box, .validation-state {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.attempt-list > div + div { border-top: 1px solid var(--border); }
+.attempt-toggle, .patch-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 10px 14px;
+  gap: 10px;
+  color: var(--text);
+  font-weight: 550;
+}
+.attempt-toggle:focus-visible, .patch-toggle:focus-visible { outline-offset: -3px; }
+.attempt-toggle svg, .patch-toggle svg {
+  width: 16px;
+  height: 16px;
+  transition: transform var(--speed);
+}
+.attempt-toggle span {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 12px;
+}
+.attempt-toggle small, .patch-toggle span { margin: 0 0 0 auto; }
+.attempt-toggle:hover, .patch-toggle:hover,
+.attempt-toggle[aria-expanded="true"], .patch-toggle[aria-expanded="true"] { background: var(--hover); }
+.attempt-list pre, .patch-content pre { margin: 0; border: 0; border-radius: 0; }
+.patch-content .control { margin: 10px 12px 10px auto; }
+.case-title { min-width: 0; }
+.case-title h2 { margin-top: 5px; }
+.investigation .rule { padding-top: var(--gap); }
+.cause h2 { margin-top: 3px; font-size: 18px; }
+.cause p { margin: 12px 0 5px; }
+.confidence { min-width: 166px; }
+.confidence strong, .activity-line b { color: var(--accent); }
+.investigation progress {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  height: 7px;
+  border: none;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--border);
+  accent-color: var(--accent);
+}
+.investigation progress::-webkit-progress-bar { background: var(--border); }
+.investigation progress::-webkit-progress-value { background: var(--accent); border-radius: 10px; }
+.patch-box, .validation-state { background: var(--inset); }
+.patch-toggle { min-height: 48px; }
+.patch-toggle .lucide-file-diff { color: var(--accent); }
+.validation-state { padding: 13px 16px; font-size: 12px; }
+.validation-state progress { margin-top: 12px; }
+.spin { animation: rotating 1.2s linear infinite; }
+@keyframes rotating { to { transform: rotate(360deg); } }
+.activity-panel .panel-head { padding-block: 15px; }
+.activity-panel .panel-head svg, .active-count { color: var(--accent); }
+.active-count {
+  padding: 4px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.activity-panel > p { margin: -5px 22px 15px; color: var(--muted); font-size: 12px; }
+.activity-line {
+  border-top: 1px solid var(--border);
+  padding: 14px 22px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.activity-line .mono { padding: 4px 8px; background: var(--inset); border-radius: 6px; }
+@media (max-width: 640px) {
+  .investigation { padding: 16px; }
+  .confidence { width: 100%; }
+  .attempts { width: 88vw; min-width: 0; padding: 12px; }
+  .attempt-toggle { padding-inline: 9px; gap: 6px; }
+  .activity-line { padding-inline: 15px; }
+}
+
+.phase-notice {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  padding: clamp(20px, 3vw, 36px);
+}
+.phase-notice h2 { font-size: 21px; margin-bottom: 8px; }
+.phase-notice p { max-width: 66ch; }
+.phase-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+  color: var(--accent);
+  border-radius: 13px;
+}
+.preview-note { gap: 14px; }
+.preview-note p { flex: 1 1 320px; font-size: 12px; }
+@media (max-width: 560px) {
+  .phase-notice { flex-direction: column; }
 }
