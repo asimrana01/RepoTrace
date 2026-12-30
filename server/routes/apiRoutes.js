@@ -1,4 +1,5 @@
 import { activity } from '../controllers/activityController.js';
+import { dispatchTest, testStatus } from '../controllers/demoActions.js';
 import { Router } from 'express';
 import { getCurrentUser } from '../controllers/userController.js';
 import { getUserRepos } from '../controllers/repoController.js';
@@ -26,6 +27,8 @@ router.get('/projects', requireAuth, listProjects);
 router.post('/projects', requireAuth, requireCsrf, createProject);
 router.get('/projects/:id', requireAuth, getProject);
 router.get('/projects/:id/runs', requireAuth, listProjectRuns);
+router.post('/projects/:id/test-runs', requireAuth, requireCsrf, dispatchTest);
+router.get('/projects/:id/test-runs/:runId', requireAuth, testStatus);
 router.delete('/projects/:id', requireAuth, requireCsrf, deleteProject);
 
 export default router;

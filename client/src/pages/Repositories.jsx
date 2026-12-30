@@ -15,6 +15,7 @@ import { api, registry } from '../services/reprotraceApi.js';
 import { buildWorkflowSnippet } from '../services/workflow.js';
 import { Badge, CopyButton, Dialog, Empty, ago } from '../components/ui.jsx';
 import { RunTable } from './Quality.jsx';
+import { useTestLauncher } from '../components/TestLauncher.jsx';
 
 function GitHub() {
   return (
@@ -340,6 +341,7 @@ function Setup({ project }) {
 export function Project({ go, id, params }) {
   const { projects, runs, disconnect, sample, notify, loading } = useWorkspace();
   const project = projects.find((p) => p.id === id);
+  const launcher = useTestLauncher({ project, go });
   const [setup, setSetup] = useState(params.has('setup'));
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -368,6 +370,7 @@ export function Project({ go, id, params }) {
           <div className="page-head">
             <h1>{project.fullName}</h1>
             <div className="inline wrap">
+              {launcher.trigger}
               {!sample && (
                 <a
                   className="control"
@@ -384,6 +387,7 @@ export function Project({ go, id, params }) {
               </button>
             </div>
           </div>
+          {launcher.panel}
           <div className="tabs">
             {['Build history', 'Repository setup'].map((label, i) => (
               <button key={label} aria-pressed={setup === !!i} onClick={() => setSetup(!!i)}>

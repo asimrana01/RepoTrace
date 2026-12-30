@@ -51,6 +51,27 @@ export async function fetchProjects() {
   return { status: 'ok', projects: data.projects };
 }
 
+export async function runDemoTest(projectId, fixture) {
+  const response = await fetch('/api/projects/' + encodeURIComponent(projectId) + '/test-runs', {
+    method: 'POST',
+    headers: buildCsrfHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ fixture }),
+    signal: AbortSignal.timeout(45000),
+  });
+  const data = await parseJsonSafe(response);
+  if (!response.ok || !data) {
+    throw new Error(data?.error || 'Could not confirm the run. Check GitHub Actions before retrying.');
+  }
+  return data.runId;
+}
+
+export async function demoTestStatus(projectId, runId, signal) {
+  const response = await fetch('/api/projects/' + encodeURIComponent(projectId) +
+    '/test-runs/' + encodeURIComponent(runId), { signal, cache: 'no-store' });
+  if (!response.ok) throw new Error('GitHub status unavailable.');
+  return response.json();
+}
+
 export async function fetchProject(id) {
   const response = await fetch(`/api/projects/${encodeURIComponent(id)}`, {
     method: 'GET',

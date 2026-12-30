@@ -5,6 +5,7 @@ import { Project } from '../models/Project.js';
 import { ActionsRun } from '../models/ActionsRun.js';
 import { Run } from '../models/Run.js';
 import { User } from '../models/User.js';
+import { demoFixtures } from './demoActions.js';
 import {
   buildRateLimitInfo,
   FETCH_TIMEOUT_MS,
@@ -23,6 +24,7 @@ function serializeProject(doc) {
     id: doc._id.toString(),
     githubRepoId: doc.githubRepoId,
     fullName: doc.fullName,
+    testFixtures: demoFixtures(doc),
     createdAt: doc.createdAt instanceof Date ? doc.createdAt.toISOString() : doc.createdAt,
   };
 }

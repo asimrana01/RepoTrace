@@ -19,6 +19,7 @@ import { useWorkspace } from '../context/DataModeContext.jsx';
 import { registry } from '../services/reprotraceApi.js';
 import { Select, Empty, labels, colors } from '../components/ui.jsx';
 import { RepoTable } from './Repositories.jsx';
+import { useTestLauncher } from '../components/TestLauncher.jsx';
 
 function curve(values, height, max) {
   const step = 600 / Math.max(1, values.length - 1);
@@ -294,6 +295,7 @@ function ContainerActivity({ repo, go }) {
 export default function Overview({ go }) {
   const { projects, runs, sample } = useWorkspace();
   const [repo, choose] = useState('');
+  const launcher = useTestLauncher({ go, preferredId: repo, select: choose });
   const [range, setRange] = useState('14');
   const selected = projects.filter((p) => !repo || p.id === repo);
   const now = new Date();
@@ -333,7 +335,7 @@ export default function Overview({ go }) {
     <div className="overview stack">
       <div className="page-head">
         <h1>Overview</h1>
-        <div className="inline">
+        <div className="inline wrap">
           <Select
             icon={GitBranch}
             label="Repository"
@@ -351,8 +353,10 @@ export default function Overview({ go }) {
             onChange={setRange}
             options={['7', '14', '30'].map((n) => [n, 'Last ' + n + ' days'])}
           />
+          {launcher.trigger}
         </div>
       </div>
+      {launcher.panel}
       <div className="metrics">
         <Metric
           icon={BookMarked}

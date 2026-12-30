@@ -107,6 +107,15 @@ Open **Build history**, select the test file, and select an attempt to read its 
 
 A report is identified by its project, commit SHA, and test file. Sending the same report again leaves a completed verdict unchanged. If a runner error interrupted the previous run, resubmitting it queues a fresh attempt.
 
+### Run a test from the Windows demo
+
+Use **Start ReproTrace.bat**, sign in as the repository owner, and open **Live API → Overview → Run test**. Pick a connected repository and a test, then select **Run on GitHub**. The status panel links to the GitHub Actions run. A passing run needs no retries and creates no failure report.
+
+- **asimrana01/Sample_Repo** offers the flaky users test, an intentional failure, a stable test, and the regular suite. The flaky test can pass on its first try. Choose the intentional failure for a predictable retry demonstration.
+- **asimrana01/Consistent-Failure-Repo** offers the orders test, a stable test, and the suite. Repeated webhook reports for the same commit and file reuse the existing verdict.
+
+Only the Windows demo launcher enables dispatch. It uses the existing Git Credential Manager sign-in for GitHub on this computer. That account must match the signed-in owner. The backend accepts only the listed tests in each repository's `ci.yml` on `main`. It never sends the Git credential to the browser.
+
 ## How reproduction works
 
 1. Express verifies the HMAC-SHA256 signature over the raw webhook body, checks the repository, commit SHA, and file path, and queues the run.
@@ -126,6 +135,8 @@ A report is identified by its project, commit SHA, and test file. Sending the sa
 | GET, POST | `/api/projects` | List or connect repositories. |
 | GET, DELETE | `/api/projects/:id` | Read project setup or disconnect the project and remove its runs. |
 | GET | `/api/projects/:id/runs` | Return build history and attempts for a connected project. |
+| POST | `/api/projects/:id/test-runs` | Start a listed demo test with a single `fixture` input. |
+| GET | `/api/projects/:id/test-runs/:runId` | Read the status of a manually dispatched demo workflow. |
 | POST | `/webhook` | Receive a signed failure report containing `repo`, `sha`, and `testFile`. |
 
 The server stores sessions in MongoDB and encrypts GitHub tokens and webhook secrets using AES-256-GCM. Session-based write requests require `X-CSRF-Token`. The webhook checks `x-signature-256` instead.

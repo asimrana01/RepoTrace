@@ -169,7 +169,9 @@ async function main() {
     await startMongo();
     console.log('        MongoDB ready on port 27017.');
     console.log('  [3/5] Checking the ReproTrace API...');
-    await startWeb(3000, 'api', ['index.js'], server, { CLIENT_URL: site, PORT: '3000' });
+    await startWeb(3000, 'api', ['index.js'], server, {
+      CLIENT_URL: site, PORT: '3000', REPROTRACE_DESKTOP_ACTIONS: '1',
+    });
     console.log('        Backend ready on port 3000.');
     console.log('  [4/5] Checking the dashboard and GitHub callback...');
     await startWeb(5174, 'frontend', [vite, '--host', 'localhost', '--port', '5174', '--strictPort'], client, { CI: 'true' });

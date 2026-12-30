@@ -509,6 +509,45 @@ nav a[href='/team'] span { white-space: nowrap; }
   .phase-notice { flex-direction: column; }
 }
 
+/* GitHub Actions demo */
+.test-picker, .test-picker fieldset { display: grid; gap: 10px; min-width: 0; }
+.test-picker fieldset { border: 0; padding: 0; margin: 6px 0 0; }
+.test-picker legend, .test-picker label[for] { font-weight: 600; color: var(--text); }
+.test-picker legend { margin-bottom: 8px; padding: 0; }
+.test-picker select {
+  background: var(--inset);
+  color: var(--text);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  width: 100%;
+  padding: 9px;
+}
+.test-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  cursor: pointer;
+}
+.test-option:hover { border-color: var(--muted); }
+.test-option:has(input:checked) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.test-option input { flex: none; margin: 3px 0 0; width: 15px; height: 15px; }
+.test-option .inline { gap: 4px 12px; justify-content: space-between; }
+.test-option > span { flex: 1; min-width: 0; }
+.test-option code { font-size: 11px; }
+.test-option small { margin-top: 3px; color: var(--body); }
+.test-picker p { font-size: 12px; margin-block: 3px; }
+.demo-run { padding: 15px 18px; gap: 15px; }
+.demo-run .spin { color: var(--accent); }
+.demo-run [role='status'] { font-size: 12px; margin-top: 3px; }
+.demo-run > .inline:last-child { gap: 14px; }
+.demo-run .icon { width: 30px; height: 30px; }
+
 /* Repository setup */
 .repo-setup { container-type: inline-size; }
 .repo-setup h2 span {
