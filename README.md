@@ -1,136 +1,134 @@
-# ReproTrace — Steps 1–5
+# ReproTrace
 
-Plain JavaScript (ES modules) app using Express 5, Mongoose 9, `express-session` with `connect-mongo`, React 19, Vite 8, and MongoDB 8 via Docker Compose. Frontend (`client/`) and backend (`server/`) live in separate folders.
+ReproTrace helps developers investigate intermittent CI failures. It checks out the reported commit, reruns the failing JavaScript test file five times in Docker, and shows the outcome, duration, and logs for each attempt.
 
-## Features Implemented
+**Phase 1 ends at classification.** The live dashboard helps you distinguish a flaky test from a repeatable failure. Investigation reports, proposed fixes, and patch validation are Phase 2 previews that use sample data.
 
-### Step 1: Sign in with GitHub
-- Direct GitHub OAuth web flow using `fetch` (no Passport)
-- Cryptographically random `state` stored in the MongoDB-backed session and checked with `crypto.timingSafeEqual` on callback
-- Minimal GitHub scope: `read:user`
-- `User` model (`githubId`, `username`, `name`, `avatarUrl`, plus server-only `encryptedAccessToken`) created or updated on each sign-in
-- Session cookie configured as `httpOnly`, `sameSite=lax`, and `secure` when `NODE_ENV=production`
-- Session regenerated after successful sign-in to prevent session fixation
-- Startup validation fails immediately if any required `.env` variable is missing or invalid
+## How to read a result
 
-### Step 2: Public Repositories
-- GitHub access token stored **only server-side**, encrypted with **AES-256-GCM** using `TOKEN_ENCRYPTION_KEY` (`select: false` in Mongoose, never logged or sent to the browser, cleared on logout or token invalidation)
-- `GET /api/repos` (signed-in only) calls GitHub `/user/repos?visibility=public&affiliation=owner&per_page=100`, follows `Link: rel="next"` pagination, sorts by `updatedAt` descending, and returns only `id`, `name`, `fullName`, `description`, `language`, `defaultBranch`, `updatedAt`, and `url`
-- Invalid/revoked/missing tokens destroy the session and prompt the user to sign in again (`401`, `code: "reauth_required"`)
-- Rate-limit responses (`429` or `403` rate limit) return a clear message with reset time when available
-- Signed-in UI shows a searchable public repository list with loading, empty, and error states
+The original CI failure triggers the run. Only the five reproduction attempts count toward the verdict.
 
-### Step 3: Connect a Repository
-- `Project` model (`userId`, unique `githubRepoId`, `fullName`, encrypted `webhookSecret` with `select: false`, `createdAt`)
-- `POST /api/projects` accepts only `{ githubRepoId }`, verifies ownership and public visibility via GitHub using the signed-in user's stored token, generates a random 32-byte webhook secret encrypted with AES-256-GCM, and rejects duplicates with `409`
-- `GET /api/projects`, `GET /api/projects/:id`, and `DELETE /api/projects/:id` scoped to the signed-in `userId`
-- CSRF protection (`Origin` validation + session-bound `X-CSRF-Token` checked with `crypto.timingSafeEqual`) required on `POST /auth/logout`, `POST /api/projects`, and `DELETE /api/projects/:id`
-- UI supports connecting/disconnecting repositories with inline confirmation, loading/error/already-connected states, and a project setup page showing the webhook secret, GitHub Actions secret instructions (`REPROTRACE_URL`, `REPROTRACE_SECRET`), and a ready-to-copy HMAC-SHA256 webhook step
+| Passed reruns | Verdict | What it means |
+| --- | --- | --- |
+| 1–4 of 5 | Flaky | The same test file both passed and failed on the same commit. |
+| 0 of 5 | Consistent failure | All five attempts failed. Inspect the logs for a recurring error. |
+| 5 of 5 | Not reproduced | The original failure did not recur in these five attempts. |
+| Incomplete | Runner error | Setup, a timeout, or an unexpected exit prevented classification. |
 
-### Step 4: Webhook Receiver & Run History
-- `POST /webhook` mounted with `express.raw({ type: 'application/json', limit: '64kb' })` before `express.json()` and session middleware
-- Exact match lookup of `repo` against `Project.fullName`, HMAC-SHA256 verification of the raw body with the decrypted project secret via `crypto.timingSafeEqual` (`401` on unknown repo or bad signature)
-- Validates 40-char hex `sha` and safe relative `testFile` ending in `.test.js` and not starting with `-` (`400` on invalid input)
-- `Run` model (`projectId`, `sha`, `testFile`, `status`, timestamps) with unique `{ projectId, sha, testFile }` index to deduplicate reports
-- `GET /api/projects/:id/runs` scoped to the project owner; disconnecting a project deletes its runs
-- Local test script at `server/scripts/send-test-report.js`
-- Project page shows four filterable summary cards (Pending, Flaky, Consistently failing, Not reproduced) and a run list refreshing every 5 seconds with local date/time
+For example, three passes and two failures produce a **Flaky** verdict. The pass count describes this run. The flakiness rate in **Flaky tests** measures the share of recorded runs for that file classified as flaky.
 
-### Step 5: Docker Test Runner & Verdict
-- Serial in-process run queue executes one run at a time after `POST /webhook` responds and requeues runs left as `received` or `running` on server startup
-- Duplicate webhook reports for a run with status `error` reset the run (`received`, cleared attempts/error) and re-queue it (`200`); other duplicates stay unchanged
-- Runs `git` and `docker` via `spawn` with argument arrays (`shell: false`), explicit timeouts, and a minimal host environment (`PATH`, `SystemRoot`, `USERPROFILE`, `APPDATA`, `LOCALAPPDATA`, `ProgramData`, `ProgramFiles`, `TEMP`, `TMP`)
-- Pulls `node:20-alpine` and `postgres:16-alpine` if missing (10-minute timeout) before installing dependencies (`npm ci/install --ignore-scripts`)
-- Runs `node --test -- <testFile>` 5 times, each with a fresh `postgres:16-alpine` container on an isolated `--internal` Docker network with `DATABASE_URL`, memory/CPU/PID limits, no Docker socket, and no server env vars
-- Verdict: 5/5 pass = `not_reproduced`, 0/5 pass = `consistently_failing`, mixed = `flaky`, unexpected exit code/timeout/setup failure = `error`
-- Always cleans up containers, networks, and the temporary folder; saves each attempt (`number`, `passed`, `durationMs`, last 4,000 log chars) and short `errorMessage`
-- Project page shows pass/fail attempt marks with expandable plain-text logs
+## Dashboard modes
 
-## Routes
+| Mode | What you can do |
+| --- | --- |
+| **Live API · Phase 1** | Sign in with GitHub, connect public repositories you own, review failure trends, filter build history, and inspect individual attempts. |
+| **Sample Data · Phase 2 preview** | Explore example root causes, confidence scores, proposed patches, simulated validation, and review decisions. Team management and ML prioritization are also previews. |
 
-- `GET /auth/github`
-- `GET /auth/github/callback`
-- `POST /auth/logout` (CSRF-protected)
-- `GET /api/me`
-- `GET /api/repos`
-- `GET /api/projects`
-- `POST /api/projects` (CSRF-protected)
-- `GET /api/projects/:id`
-- `GET /api/projects/:id/runs`
-- `DELETE /api/projects/:id` (CSRF-protected)
-- `POST /webhook` (HMAC-SHA256 signed via `x-signature-256`)
+Sample results are illustrative. Preview actions do not start Docker containers, edit a repository, or create pull requests.
 
-## Prerequisites
+### Try the dashboard with sample data
 
-- Node.js 20.19+ (tested with Node 24)
-- Docker and Docker Compose
-- A GitHub account
+With Node.js and npm installed, run these commands from the project root.
 
-## Setup
-
-### 1. Create a GitHub OAuth App
-
-1. Open GitHub -> **Settings** -> **Developer settings** -> **OAuth Apps** -> **New OAuth App**.
-2. Fill in:
-   - **Application name**: `ReproTrace Local`
-   - **Homepage URL**: `http://localhost:5173`
-   - **Authorization callback URL**: `http://localhost:5173/auth/github/callback`
-3. Click **Register application**.
-4. Copy the **Client ID**.
-5. Click **Generate a new client secret** and copy it.
-
-### 2. Configure `.env`
-
-Copy `.env.example` to `.env` at the project root:
-
-```bash
-cp .env.example .env
-```
-
-Generate two **separate** random 64-character hex strings (one for `SESSION_SECRET`, one for `TOKEN_ENCRYPTION_KEY`):
-
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
-
-Fill in `SESSION_SECRET`, `TOKEN_ENCRYPTION_KEY`, `GITHUB_CLIENT_ID`, and `GITHUB_CLIENT_SECRET` in `.env`. Keep `.env` out of Git.
-
-### 3. Start MongoDB
-
-```bash
-docker compose up -d
-```
-
-MongoDB binds only to `127.0.0.1:27017` and stores data in the `mongo_data` Docker volume.
-
-### 4. Install dependencies and run
-
-In one terminal (backend on port `3000`):
-
-```bash
-cd server
-npm install
-npm run dev
-```
-
-In a second terminal (frontend on port `5173`, proxying `/auth` and `/api` to port `3000`):
-
-```bash
+```sh
 cd client
-npm install
+npm ci
 npm run dev
 ```
 
-Open `http://localhost:5173` in your browser.
+Open [the dashboard](http://localhost:5173), choose **Sample Data**, and select **Investigations**. The sample workspace runs without a GitHub account, MongoDB, or the API server.
 
-## Stopping
+## Run the live app locally
 
-- Press `Ctrl+C` in the server and client terminals.
-- Stop MongoDB with `docker compose down` (keeps data). Add `-v` only if you want to wipe the database volume.
+Use Node.js 22.12+ or Node.js 24, npm, Git, Docker with Linux containers, Docker Compose, and a GitHub account. The API server needs both `git` and `docker` on its PATH.
 
-## Notes for Production
+### 1. Configure GitHub sign-in
 
-- Set `NODE_ENV=production` and serve the app over HTTPS so `secure: true` session cookies are sent by the browser.
-- Update `GITHUB_CALLBACK_URL` and `CLIENT_URL` to your HTTPS origin, and update the callback URL in your GitHub OAuth App settings.
-- Use an authenticated MongoDB connection URI.
+Register a [GitHub OAuth app](https://github.com/settings/developers) with these local development URLs.
+
+| Setting | Value |
+| --- | --- |
+| Homepage URL | `http://localhost:5173` |
+| Authorization callback URL | `http://localhost:5173/auth/github/callback` |
+
+Copy [`.env.example`](.env.example) to `.env` at the project root. Set `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` to your OAuth app credentials. Run the command below twice. Use the first output for `SESSION_SECRET` and the second for `TOKEN_ENCRYPTION_KEY`.
+
+```sh
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+Keep `.env` out of Git. The default Vite server proxies `/auth` and `/api` to Express on port 3000. If you change the client port, update `CLIENT_URL`, `GITHUB_CALLBACK_URL`, and the OAuth app URLs together.
+
+### 2. Start MongoDB and the API
+
+Run these commands from the project root in a separate terminal.
+
+```sh
+docker compose up -d
+cd server
+npm ci
+npm run dev
+```
+
+[Docker Compose](docker-compose.yml) starts MongoDB 8 on `127.0.0.1:27017`. If you already have MongoDB running on that port, set `MONGODB_URI` to the intended database and skip the Compose command.
+
+### 3. Connect a repository
+
+Start the client using the commands above if it is not already running. Open [ReproTrace](http://localhost:5173), choose **Live API**, and sign in with GitHub. Under **Repositories**, connect a public repository you own and open **Repository setup**.
+
+The local runner supports repository-relative `.test.js` files that run with Node's built-in test runner. It provides PostgreSQL through `DATABASE_URL`.
+
+### 4. Send a failure report
+
+Choose either the local helper or a GitHub Actions step. Both send a signed report to `POST /webhook`.
+
+**Local test.** Set `REPROTRACE_SECRET` in your shell to the connected project's webhook secret. From the ReproTrace root, replace the example repository, commit, and file path with values from that project.
+
+```sh
+node server/scripts/send-test-report.js --repo OWNER/REPOSITORY --sha FULL_40_CHARACTER_COMMIT_SHA --test-file test/users.test.js
+```
+
+The [helper](server/scripts/send-test-report.js) defaults to `http://localhost:3000`. Use `--url` to target a different API base URL.
+
+**GitHub Actions.** Add two Actions secrets in the connected repository.
+
+| Secret | Value |
+| --- | --- |
+| `REPROTRACE_URL` | An HTTPS base URL that the runner can reach, without the `/webhook` suffix. A GitHub-hosted runner cannot reach your laptop through `localhost`. |
+| `REPROTRACE_SECRET` | The webhook secret shown in **Repository setup**. |
+
+Copy the [reporting step](client/src/services/workflow.js) from **Repository setup** into the workflow after the test step. Set `TEST_FILE` to the file that step runs. The snippet uses a fixed path, so a multi-file suite must supply the actual failing path.
+
+### 5. Inspect the build
+
+Open **Build history**, select the test file, and select an attempt to read its output. The live dashboard refreshes every 15 seconds. The runner processes one report at a time and resumes unfinished runs on server startup.
+
+A report is identified by its project, commit SHA, and test file. Sending the same report again leaves a completed verdict unchanged. If a runner error interrupted the previous run, resubmitting it queues a fresh attempt.
+
+## How reproduction works
+
+1. Express verifies the HMAC-SHA256 signature over the raw webhook body, checks the repository, commit SHA, and file path, and queues the run.
+2. The [Docker runner](server/runner/dockerRunner.js) checks out the commit in a temporary directory and installs dependencies with lifecycle scripts disabled.
+3. Each attempt gets a fresh PostgreSQL 16 container and a Node.js 20 test container on an internal Docker network. The test workspace is read-only.
+4. The runner records pass or fail, elapsed milliseconds, and the last 4,000 characters of output per attempt. It cleans up the containers and network, then stores the verdict in MongoDB.
+
+## API reference
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/auth/github`, `/auth/github/callback` | Start and complete GitHub OAuth. |
+| POST | `/auth/logout` | End the session. |
+| GET | `/api/me` | Get the signed-in user and CSRF token. |
+| GET | `/api/repos` | List public repositories owned by the user. |
+| GET, POST | `/api/projects` | List or connect repositories. |
+| GET, DELETE | `/api/projects/:id` | Read project setup or disconnect the project and remove its runs. |
+| GET | `/api/projects/:id/runs` | Return build history and attempts for a connected project. |
+| POST | `/webhook` | Receive a signed failure report containing `repo`, `sha`, and `testFile`. |
+
+The server stores sessions in MongoDB and encrypts GitHub tokens and webhook secrets using AES-256-GCM. Session-based write requests require `X-CSRF-Token`. The webhook checks `x-signature-256` instead.
+
+## Build and shutdown
+
+Run `npm run build` inside `client/` to produce the production frontend in `client/dist/`. For production, configure HTTPS, the matching OAuth callback and client URLs, an authenticated MongoDB connection, and `NODE_ENV=production`.
+
+Stop the client and API with Ctrl+C in their terminals. If you started MongoDB with Compose, run `docker compose down` from the project root. The named volume retains the database.
