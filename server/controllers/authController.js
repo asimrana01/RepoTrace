@@ -4,6 +4,7 @@ import { env } from '../config/env.js';
 import { encryptToken } from '../config/crypto.js';
 import { destroySessionAndClearCookie } from '../config/session.js';
 import { generateCsrfToken } from '../middleware/csrfProtection.js';
+import { resumeActionsSync } from '../runner/actionsSync.js';
 import { User } from '../models/User.js';
 
 const GITHUB_AUTHORIZE_URL = 'https://github.com/login/oauth/authorize';
@@ -55,7 +56,7 @@ function statesMatch(expected, actual) {
 }
 
 function redirectWithError(res, code) {
-  return res.redirect(`${env.clientUrl}/?error=${encodeURIComponent(code)}`);
+  return res.redirect(`${env.clientUrl}/login?error=${encodeURIComponent(code)}`);
 }
 
 async function exchangeCodeForAccessToken(code) {
@@ -186,7 +187,9 @@ export async function handleGitHubCallback(req, res) {
     req.session.csrfToken = generateCsrfToken();
     await saveSession(req);
 
-    return res.redirect(`${env.clientUrl}/`);
+    // Recover completed reports from the signed-out interval without delaying the browser.
+    resumeActionsSync(user._id);
+    return res.redirect(`${env.clientUrl}/dashboard?signin=github`);
   } catch (err) {
     console.error('Failed to persist user session:', err.message);
     return redirectWithError(res, 'server_error');

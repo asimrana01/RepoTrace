@@ -36,7 +36,7 @@ npm ci
 npm run dev
 ```
 
-Open [the dashboard](http://localhost:5173), choose **Sample Data**, and select **Investigations**. The sample workspace runs without a GitHub account, MongoDB, or the API server.
+On [the homepage](http://localhost:5173), choose **Try now**, then **Explore sample data**. Open **Investigations** under **Future plans**. The sample workspace runs without a GitHub account, MongoDB, or the API server.
 
 ## Run the live app locally
 
@@ -74,7 +74,9 @@ npm run dev
 
 ### 3. Connect a repository
 
-Start the client using the commands above if it is not already running. Open [ReproTrace](http://localhost:5173), choose **Live API**, and sign in with GitHub. Under **Repositories**, connect a public repository you own and open **Repository setup**.
+Start the client using the commands above if it is not already running. Open [ReproTrace](http://localhost:5173), choose **Try now**, then **Log in with GitHub**. Under **Repositories**, connect a public repository you own and open **Repository setup**.
+
+After GitHub sign-in, [the dashboard](http://localhost:5173/dashboard) loads your live workspace. Signing out clears the session and stored GitHub token. Your connected repositories and build history stay in MongoDB. Sign in with the same GitHub account to see them again. Disconnecting a project deletes its runs.
 
 The local runner supports repository-relative `.test.js` files that run with Node's built-in test runner. It provides PostgreSQL through `DATABASE_URL`.
 
@@ -118,6 +120,7 @@ A report is identified by its project, commit SHA, and test file. Sending the sa
 | --- | --- | --- |
 | GET | `/auth/github`, `/auth/github/callback` | Start and complete GitHub OAuth. |
 | POST | `/auth/logout` | End the session. |
+| GET | `/api/activity` | Show local rerun container counts and active Sample_Repo workflows. |
 | GET | `/api/me` | Get the signed-in user and CSRF token. |
 | GET | `/api/repos` | List public repositories owned by the user. |
 | GET, POST | `/api/projects` | List or connect repositories. |

@@ -1,25 +1,29 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { loadWorkspace, api, registry } from '../services/reprotraceApi.js';
 
 const Workspace = createContext(null);
 export const useWorkspace = () => useContext(Workspace);
 const modeKey = 'reprotrace-data-mode';
-const oauthError = new URLSearchParams(location.search).get('error');
+
+// Only an explicit demo choice should open sample data. OAuth always restores live builds.
+export function selectWorkspace(search, storage = sessionStorage) {
+  const params = new URLSearchParams(search);
+  if (params.get('signin') === 'github') storage.removeItem(modeKey);
+  else if (params.get('demo') === '1') storage.setItem(modeKey, 'sample');
+  return storage.getItem(modeKey) === 'sample' ? 'sample' : 'live';
+}
 
 export function DataModeProvider({ children }) {
-  const [mode, setMode] = useState(
-    localStorage.getItem(modeKey) === 'live' || oauthError ? 'live' : 'sample',
-  );
+  const [mode, setMode] = useState(() => selectWorkspace(location.search));
   const [connected, setConnected] = useState(['auth-api', 'orders-service', 'search-indexer']);
   const [version, setVersion] = useState(0);
-  const [notice, notify] = useState(
-    oauthError ? 'GitHub sign-in did not finish. Please try again.' : '',
-  );
+  const [notice, notify] = useState('');
   const [feedback, setFeedback] = useState({});
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const sample = mode === 'sample';
 
+  const authChannel = useRef(null);
   const [activity, setActivity] = useState(null);
   const [simulation, setSimulation] = useState({});
   const account = data?.user?.username;
@@ -43,6 +47,21 @@ export function DataModeProvider({ children }) {
     poll();
     return () => { controller.abort(); clearTimeout(timer); };
   }, [sample, account, version, running]);
+
+  useEffect(() => {
+    if (sample) return;
+    const channel = new BroadcastChannel('reprotrace-auth');
+    authChannel.current = channel;
+    if (new URLSearchParams(location.search).get('signin') === 'github') channel.postMessage('signed-in');
+    channel.onmessage = () => location.reload();
+    const restore = event => { if (event.persisted) location.reload(); };
+    window.addEventListener('pageshow', restore);
+    return () => {
+      authChannel.current = null;
+      channel.close();
+      window.removeEventListener('pageshow', restore);
+    };
+  }, [sample]);
 
   const simulating = Object.keys(simulation).length > 0;
   useEffect(() => {
@@ -71,10 +90,16 @@ export function DataModeProvider({ children }) {
     setSimulation({});
     setData(null);
     setMode(next);
-    localStorage.setItem(modeKey, next);
+    sessionStorage.setItem(modeKey, next);
   }, []);
   useEffect(() => {
-    if (oauthError) history.replaceState({}, '', location.pathname);
+    localStorage.removeItem(modeKey);
+    const params = new URLSearchParams(location.search);
+    if (params.has('signin') || params.has('demo')) {
+      params.delete('signin');
+      params.delete('demo');
+      history.replaceState({}, '', location.pathname + (params.size ? '?' + params : ''));
+    }
   }, []);
   useEffect(() => {
     if (!notice) return;
@@ -138,6 +163,13 @@ export function DataModeProvider({ children }) {
     notify,
     connect,
     disconnect,
+    async signOut() {
+      await api.logout();
+      sessionStorage.removeItem(modeKey);
+      // Broadcast on the listening channel so only other tabs reload.
+      authChannel.current?.postMessage('signed-out');
+      location.replace('/');
+    },
     activity: monitor,
     simulate: (run) => setSimulation(prev => ({
       ...prev, [run.id]: { runId: run.id, sha: run.sha, projectId: run.projectId, total: 0 },

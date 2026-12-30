@@ -26,15 +26,15 @@ import {
   Menu,
 } from 'lucide-react';
 import { useWorkspace } from './context/DataModeContext.jsx';
-import { api } from './services/reprotraceApi.js';
 import { Dialog, Avatar, Empty, ago } from './components/ui.jsx';
 import Overview from './pages/Overview.jsx';
 import { Repositories, Project } from './pages/Repositories.jsx';
 import { HistoryPage, Registry, Investigations } from './pages/Quality.jsx';
+import { Login } from './pages/Welcome.jsx';
 import { Team, Model, Roadmap } from './pages/Future.jsx';
 
 const monitor = [
-  ['/', 'Overview', LayoutDashboard],
+  ['/dashboard', 'Overview', LayoutDashboard],
   ['/runs', 'Build history', History],
   ['/registry', 'Flaky tests', FlaskConical],
 ];
@@ -48,7 +48,7 @@ const plans = [
   ['/ml-model', 'ML model', BrainCircuit],
 ];
 const pages = {
-  '/': Overview,
+  '/dashboard': Overview,
   '/runs': HistoryPage,
   '/registry': Registry,
   '/investigations': Investigations,
@@ -60,12 +60,11 @@ const pages = {
   '/roadmap': Roadmap,
 };
 function Account() {
-  const { user, sample, notify, refresh } = useWorkspace();
+  const { user, sample, notify, signOut } = useWorkspace();
   const [email, toggle] = useState(localStorage.getItem('rt-email') === 'true');
   async function logout() {
     try {
-      await api.logout();
-      refresh();
+      await signOut();
     } catch (error) {
       notify(error.message);
     }
@@ -83,7 +82,7 @@ function Account() {
         <div className="row rule">
           <div>
             <h3>GitHub account</h3>
-            <p>{sample ? 'Sample account for this workspace' : 'Signed in with GitHub'}</p>
+            <p>{sample ? 'Sample account for this workspace' : 'Sign back in with this GitHub account to restore your repositories and build history.'}</p>
           </div>
           {!sample && (
             <button className="control" onClick={logout}>
@@ -175,7 +174,7 @@ function Sidebar({ current, go }) {
   const open = registry.filter((t) => t.status !== 'Fixed').length;
   return (
     <aside>
-      <button className="brand" onClick={() => go('/')}>
+      <button className="brand" onClick={() => go('/dashboard')}>
         <span>
           <Activity size={23} strokeWidth={2.6} />
         </span>
@@ -357,6 +356,7 @@ export default function App() {
       removeEventListener('popstate', back);
     };
   }, []);
+  if (ready && !user && !unavailable) return <Login />;
   const toggle = () =>
     matchMedia('(max-width: 840px)').matches ? setMobile(!mobile) : setCollapsed(!collapsed);
   return (
@@ -374,19 +374,10 @@ export default function App() {
             <Empty>Live API unavailable. Retrying automatically.</Empty>
           ) : !Page ? (
             <Empty>
-              Page unavailable. <button onClick={() => go('/')}>Open overview</button>
+              Page unavailable. <button onClick={() => go('/dashboard')}>Open overview</button>
             </Empty>
-          ) : user || [Investigations, Team, Model, Roadmap].includes(Page) ? (
-            <Page go={go} id={id} params={new URLSearchParams(query)} />
           ) : (
-            <section className="panel pad login stack">
-              <Activity size={36} />
-              <h1>Connect to GitHub</h1>
-              <p>Sign in to manage repositories and view your CI runs.</p>
-              <a className="control primary" href="/auth/github">
-                Sign in with GitHub <ArrowUpRight />
-              </a>
-            </section>
+            <Page go={go} id={id} params={new URLSearchParams(query)} />
           )}
         </main>
       </div>

@@ -97,11 +97,27 @@ export async function syncActions() {
   await Project.updateOne({_id:project._id},{$set:{actionsCheckedAt:checkedAt}});
 }
 
+// A refreshed OAuth token should not wait for the polling backoff to expire.
+// Queue behind an existing poll so an old response cannot overwrite the new checkpoint.
+let pending = Promise.resolve();
+function scheduleSync() {
+  pending = pending.catch(() => {}).then(syncActions);
+  return pending;
+}
+
+export function resumeActionsSync(userId) {
+  void Project.exists({ userId, fullName: repository }).then(connected => {
+    if (!connected) return;
+    hostedCache = undefined;
+    return scheduleSync();
+  }).catch(error => console.warn('Actions catch-up:', error.message));
+}
+
 export function startActionsSync() {
   let delay = interval;
   async function tick() {
     try {
-      await syncActions();
+      await scheduleSync();
       delay=interval;
     } catch(error) {
       console.warn('Actions sync:',error.message);

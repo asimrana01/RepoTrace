@@ -14,6 +14,11 @@ import { requireAuth } from '../middleware/requireAuth.js';
 
 const router = Router();
 
+router.use((_req, res, next) => {
+  res.set('Cache-Control', 'private, no-store');
+  next();
+});
+
 router.get('/activity', requireAuth, activity);
 router.get('/me', requireAuth, getCurrentUser);
 router.get('/repos', requireAuth, getUserRepos);
