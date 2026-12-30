@@ -162,19 +162,21 @@ async function main() {
     guard.listen('\\\\.\\pipe\\ReproTrace-Desktop-Startup', resolve);
   });
   try {
-    console.log('  [1/4] Checking Docker Desktop...');
+    console.log('  [1/5] Checking Docker Desktop...');
     await startDocker();
     console.log('        Docker engine ready.');
-    console.log('  [2/4] Checking your saved MongoDB database...');
+    console.log('  [2/5] Checking your saved MongoDB database...');
     await startMongo();
     console.log('        MongoDB ready on port 27017.');
-    console.log('  [3/4] Checking the ReproTrace API...');
+    console.log('  [3/5] Checking the ReproTrace API...');
     await startWeb(3000, 'api', ['index.js'], server, { CLIENT_URL: site, PORT: '3000' });
     console.log('        Backend ready on port 3000.');
-    console.log('  [4/4] Checking the dashboard and GitHub callback...');
+    console.log('  [4/5] Checking the dashboard and GitHub callback...');
     await startWeb(5174, 'frontend', [vite, '--host', 'localhost', '--port', '5174', '--strictPort'], client, { CI: 'true' });
     await startWeb(5173, 'callback', [__filename, '--callback'], root);
     console.log('        Frontend and GitHub callback ready.');
+    console.log('  [5/5] Connecting the fixed ngrok webhook...');
+    await require('./ngrok-demo.cjs').start();
   } finally {
     guard.close();
   }

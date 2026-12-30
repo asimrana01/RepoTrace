@@ -179,23 +179,98 @@ export function Repositories({ go, params }) {
   );
 }
 
+const tunnelCommand = 'ngrok http 3000';
+const quickTunnel = 'cloudflared tunnel --url http://localhost:3000';
+
+function urlIssue(value) {
+  if (!value) return '';
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    return 'Enter the full public URL, including https://.';
+  }
+  if (/(^|\.)localhost\.?$/.test(url.hostname) ||
+      /^(127\.|0\.0\.0\.0$|\[::1\]$|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(url.hostname)) {
+    return 'GitHub-hosted runners cannot reach local addresses. Use your public backend or tunnel URL.';
+  }
+  if (url.protocol !== 'https:' || !/^https:\/\//i.test(value)) return 'Use an HTTPS address for the backend.';
+  if (url.username || url.password || url.search || url.hash) return 'Remove credentials, query parameters and fragments.';
+  if (/\/webhook\/*$/i.test(url.pathname)) return 'Remove /webhook. The workflow adds it automatically.';
+  return '';
+}
+
+function UrlHelp() {
+  return (
+    <details className="url-help">
+      <summary><ChevronRight size={15} />Where do I find this URL?</summary>
+      <div>
+        <p><strong>One URL for every demo</strong> — Set up <a href="https://ngrok.com/docs/getting-started/"
+          target="_blank" rel="noreferrer">ngrok <ExternalLink size={12} /></a> once with your account.
+          With ReproTrace running, open a separate terminal and run the command below.
+          A public tunnel makes the backend accessible to anyone with the link.</p>
+        <div className="row wrap"><code>{tunnelCommand}</code><CopyButton text={tunnelCommand}>Copy command</CopyButton></div>
+        <p>Copy the HTTPS forwarding URL into <code>REPROTRACE_URL</code> in GitHub once.
+          Use the same account and command each time. Your assigned dev domain stays the same.
+          Keep the terminal open for reports and press <kbd>Ctrl+C</kbd> when finished.</p>
+        <p><strong>Already hosting the API?</strong> Use the public HTTPS domain in your hosting
+          dashboard or the fixed hostname of a <a href="https://developers.cloudflare.com/tunnel/setup/"
+          target="_blank" rel="noreferrer">named Cloudflare Tunnel <ExternalLink size={12} /></a>.</p>
+        <details>
+          <summary><ChevronRight size={15} />Temporary Cloudflare URL for a single session</summary>
+          <p>With <a href="https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/"
+            target="_blank" rel="noreferrer">cloudflared installed</a>, run this command and copy
+            the HTTPS address ending in <code>.trycloudflare.com</code> from the terminal.
+            Each new Quick Tunnel needs a new <code>REPROTRACE_URL</code>. Your webhook secret stays the same.</p>
+          <div className="row wrap"><code>{quickTunnel}</code><CopyButton text={quickTunnel}>Copy command</CopyButton></div>
+        </details>
+      </div>
+    </details>
+  );
+}
+
+function SecretRow({ name, children }) {
+  return (
+    <div className="setup-secret" role="group" aria-label={name}>
+      <div>
+        <span className="setup-label">Name</span>
+        <div className="setup-name inline wrap">
+          <code>{name}</code>
+          <CopyButton text={name} iconLabel={'Copy name ' + name} />
+        </div>
+      </div>
+      <div>
+        <span className="setup-label">Secret value</span>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 function Setup({ project }) {
   const { sample, notify } = useWorkspace();
   const [secret, setSecret] = useState('');
-  const [visible, reveal] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [url, setUrl] = useState('');
+  const issue = urlIssue(url.trim());
   const workflow = buildWorkflowSnippet();
   async function toggle() {
+    if (secret) return setSecret('');
+    setLoading(true);
     try {
-      if (!secret) setSecret(sample ? 'sample-only-webhook-secret' : await api.secret(project.id));
-      reveal(!visible);
+      setSecret(sample ? 'sample-only-webhook-secret' : await api.secret(project.id));
     } catch (e) {
       notify(e.message);
+    } finally {
+      setLoading(false);
     }
   }
   if (!sample && project.fullName === 'asimrana01/Sample_Repo') {
     return (
       <section className="panel pad stack">
         <h2>GitHub Actions · Docker retries</h2>
+        <p><strong>No public URL or webhook secret needed.</strong> ReproTrace reads this repository’s
+          reports directly from GitHub Actions.</p>
         <p>On pushes and pull requests, CI reruns each failing test file five times with fresh Node.js
           and PostgreSQL containers. ReproTrace checks GitHub for completed reports every 30 seconds while
           the server is running. Successful first attempts do not create a failure report.</p>
@@ -207,37 +282,58 @@ function Setup({ project }) {
     );
   }
   return (
-    <section className="panel pad stack">
-      <h2>GitHub Actions setup</h2>
-      <p>
-        {sample && 'This preview uses a sample secret. '}In your repository, add REPROTRACE_URL and
-        REPROTRACE_SECRET under Settings → Secrets and variables → Actions. Use the public server URL and
-        the webhook secret below.
-      </p>
-      <div className="inline wrap">
-        <code>{visible ? secret : '••••••••••••••••••'}</code>
-        <button className="control" onClick={toggle}>
-          {visible ? (
-            <>
-              <EyeOff />
-              Hide secret
-            </>
-          ) : (
-            <>
-              <Eye />
-              Reveal secret
-            </>
+    <div className="stack repo-setup">
+      <section className="panel pad stack">
+        <div className="row wrap">
+          <h2><span>1</span>GitHub Actions setup</h2>
+          {sample ? <small>Preview only · Sample webhook secret</small> : (
+            <a className="control action" target="_blank" rel="noreferrer"
+              href={'https://github.com/' + project.fullName + '/settings/secrets/actions'}>
+              Open Actions secrets <ExternalLink />
+            </a>
           )}
-        </button>
-        {visible && <CopyButton text={secret} />}
-      </div>
-      <div className="row">
-        <h3>Report a failed test</h3>
-        <CopyButton text={workflow}>Copy workflow</CopyButton>
-      </div>
-      <p>Set TEST_FILE to your test path and add this step after your test command.</p>
-      <pre>{workflow}</pre>
-    </section>
+        </div>
+        <p>In GitHub, go to <strong>Settings → Secrets and variables → Actions</strong>.
+          Choose <strong>New repository secret</strong> for each row and save its name and value.</p>
+        <div className="setup-secrets">
+          <SecretRow name="REPROTRACE_URL">
+            <div className="setup-value inline wrap">
+              <input type="url" className="mono" aria-label="REPROTRACE_URL value"
+                aria-describedby="url-hint url-error" aria-invalid={!!issue}
+                placeholder="https://your-backend.example.com" spellCheck={false} autoComplete="off"
+                value={url} onChange={e => setUrl(e.target.value)} />
+              {url.trim() && !issue && <CopyButton key={url} text={url.trim()}>Copy URL</CopyButton>}
+            </div>
+            <small id="url-error" role="status" className="error">{issue}</small>
+            <small id="url-hint">Use a fixed HTTPS address from your host or tunnel so you only set this once.
+              Leave off <code>/webhook</code>. Save the value in GitHub.</small>
+            {!issue && /\.trycloudflare\.com\/?$/i.test(url.trim()) &&
+              <small className="warning">Temporary URL. A new Quick Tunnel will change this address.</small>}
+            <UrlHelp />
+          </SecretRow>
+          <SecretRow name="REPROTRACE_SECRET">
+            <div className="setup-value inline wrap">
+              <code>{secret || '••••••••••••••••'}</code>
+              <button className="control" onClick={toggle} disabled={loading}>
+                {secret ? <EyeOff /> : <Eye />}
+                {loading ? 'Loading…' : secret ? 'Hide secret' : 'Reveal secret'}
+              </button>
+              {secret && <CopyButton text={secret}>Copy secret</CopyButton>}
+            </div>
+            <small>Use this repository’s webhook secret. Keep it out of your workflow file.</small>
+          </SecretRow>
+        </div>
+      </section>
+      <section className="panel pad stack">
+        <div className="row wrap">
+          <h2><span>2</span>Report a failed test</h2>
+          <CopyButton text={workflow}>Copy workflow</CopyButton>
+        </div>
+        <p>In your workflow file under <code>.github/workflows/</code>, paste this step after your test command.
+          Replace <code>test/users.test.js</code> in <code>TEST_FILE</code> with your test file’s path.</p>
+        <pre>{workflow}</pre>
+      </section>
+    </div>
   );
 }
 
@@ -296,7 +392,7 @@ export function Project({ go, id, params }) {
             ))}
           </div>
           {setup ? (
-            <Setup project={project} />
+            <Setup key={project.id} project={project} />
           ) : (
             <RunTable runs={runs.filter((r) => r.projectId === id)} go={go} />
           )}

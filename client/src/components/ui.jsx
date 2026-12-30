@@ -51,7 +51,7 @@ export function Select({ icon: Icon, label, value, onChange, options }) {
   );
 }
 
-export function CopyButton({ text, children = 'Copy' }) {
+export function CopyButton({ text, children = 'Copy', iconLabel }) {
   const [copied, setCopied] = useState(false);
   const { notify } = useWorkspace();
   useEffect(() => {
@@ -68,18 +68,10 @@ export function CopyButton({ text, children = 'Copy' }) {
     }
   }
   return (
-    <button className="control" onClick={copy}>
-      {copied ? (
-        <>
-          <Check />
-          Copied
-        </>
-      ) : (
-        <>
-          <Copy />
-          {children}
-        </>
-      )}
+    <button className="control" onClick={copy} title={iconLabel}
+      aria-label={iconLabel && (copied ? 'Copied' : iconLabel)}>
+      {copied ? <Check /> : <Copy />}
+      {!iconLabel && (copied ? 'Copied' : children)}
     </button>
   );
 }

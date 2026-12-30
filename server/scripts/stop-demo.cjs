@@ -127,6 +127,7 @@ async function main() {
   });
   try {
     if (check) console.log('  Preview only. Nothing will be stopped.');
+    await require('./ngrok-demo.cjs').stop(check);
     await stopApp();
     await stopDocker();
   } finally { guard.close(); }

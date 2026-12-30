@@ -44,7 +44,7 @@ const manage = [
 ];
 const plans = [
   ['/investigations', 'Investigations', ScanSearch],
-  ['/team', 'Team management', Users],
+  ['/team', 'Team collaboration', Users],
   ['/ml-model', 'ML model', BrainCircuit],
 ];
 const pages = {

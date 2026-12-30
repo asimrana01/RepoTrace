@@ -1,9 +1,9 @@
 @echo off
 setlocal
-title ReproTrace - End FYP Demo
+title ReproTrace - Stop ngrok and end FYP demo
 cd /d "%~dp0" || goto :failed
 echo.
-echo   ReproTrace - End FYP Demo
+echo   ReproTrace - Stop the demo webhook and local services
 echo   Keep this window open until shutdown completes.
 echo.
 set "NODE=node.exe"

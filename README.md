@@ -22,7 +22,7 @@ For example, three passes and two failures produce a **Flaky** verdict. The pass
 | Mode | What you can do |
 | --- | --- |
 | **Live API · Phase 1** | Sign in with GitHub, connect public repositories you own, review failure trends, filter build history, and inspect individual attempts. |
-| **Sample Data · Phase 2 preview** | Explore example root causes, confidence scores, proposed patches, simulated validation, and review decisions. Team management and ML prioritization are also previews. |
+| **Sample Data · Phase 2 preview** | Explore example root causes, confidence scores, proposed patches, simulated validation, and review decisions. Team collaboration simulates project assignments, developer fixes and manager review. ML prioritization is also a preview. |
 
 Sample results are illustrative. Preview actions do not start Docker containers, edit a repository, or create pull requests.
 

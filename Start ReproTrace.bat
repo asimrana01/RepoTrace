@@ -1,9 +1,9 @@
 @echo off
 setlocal
-title ReproTrace - FYP Demo
+title ReproTrace - FYP Demo and ngrok
 cd /d "%~dp0" || goto :failed
 echo.
-echo   ReproTrace  -  FYP Demo
+echo   ReproTrace  -  FYP Demo with fixed ngrok webhook
 echo   Please keep this window open while the services start.
 echo.
 set "NODE=node.exe"
