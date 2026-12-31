@@ -179,7 +179,9 @@ function Trends({ days }) {
 
 function Verdicts({ runs }) {
   const [focus, setFocus] = useState(null);
-  const items = ['not_reproduced', 'flaky', 'consistently_failing'].map((key) => ({
+  const verdicts = ['not_reproduced', 'flaky', 'consistently_failing'];
+  if (runs.some(run => run.status === 'passed')) verdicts.unshift('passed');
+  const items = verdicts.map((key) => ({
     name: labels[key],
     color: colors[key],
     count: runs.filter((r) => r.status === key).length,

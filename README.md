@@ -15,7 +15,7 @@ The original CI failure triggers the run. Only the five reproduction attempts co
 | 5 of 5 | Not reproduced | The original failure did not recur in these five attempts. |
 | Incomplete | Runner error | Setup, a timeout, or an unexpected exit prevented classification. |
 
-For example, three passes and two failures produce a **Flaky** verdict. The pass count describes this run. The flakiness rate in **Flaky tests** measures the share of recorded runs for that file classified as flaky.
+For example, three passes and two failures produce a **Flaky** verdict. The pass count describes this run. The flakiness rate in **Flaky tests** measures the share of retry reports for that file classified as flaky. First-pass results are excluded.
 
 ## Dashboard modes
 
@@ -111,7 +111,7 @@ The repository setup snippet signs the GitHub run ID and attempt number along wi
 
 Use **Start ReproTrace.bat**, sign in as the repository owner, and open **Live API → Overview → Run test**. Pick a connected repository and a test, then select **Run on GitHub**. The status panel links to the GitHub Actions run. A passing run needs no retries and creates no failure report.
 
-- **asimrana01/Sample_Repo** offers the flaky users test, an intentional failure, a stable test, and the regular suite. The flaky test can pass on its first try. Choose the intentional failure for a predictable retry demonstration.
+- **asimrana01/Sample_Repo** offers the flaky users test, an intentional failure, a stable test, and the regular suite. An initial pass appears in Build history as **Passed first try** with its original log and duration. **Not reproduced** means the first test failed and all five retries passed. Choose the intentional failure for a predictable retry demonstration.
 - **asimrana01/Consistent-Failure-Repo** offers the orders test, a stable test, and the suite. Each failed GitHub run and rerun has its own report, even at the same commit.
 
 Only the Windows demo launcher enables dispatch. It uses the existing Git Credential Manager sign-in for GitHub on this computer. That account must match the signed-in owner. The backend accepts only the listed tests in each repository's `ci.yml` on `main`. It never sends the Git credential to the browser.

@@ -77,7 +77,7 @@ function Attempts({ run, go }) {
               <button className="attempt-toggle" aria-expanded={index === i}
                 onClick={() => choose(index === i ? null : i)}>
                 <ChevronRight className={index === i ? 'rotate' : ''} />
-                <strong>Attempt {a.number}</strong>
+                <strong>{run.status === 'passed' ? 'Initial test' : 'Attempt ' + a.number}</strong>
                 <span className={a.passed ? 'success' : 'error'}>
                   {a.passed ? <Check /> : <X />} {a.passed ? 'Passed' : 'Failed'}
                 </span>
@@ -142,7 +142,7 @@ export function RunTable({ runs, go, id }) {
                       ))}
                     </div>
                     <small>
-                      {inFlight(r) ? r.attempts.length + '/5 complete' : r.attempts.length
+                      {r.status === 'passed' ? 'No retries' : inFlight(r) ? r.attempts.length + '/5 complete' : r.attempts.length
                         ? r.attempts.filter(a => a.passed).length + '/' + r.attempts.length + ' passed'
                         : 'No attempts'}
                     </small>
@@ -184,7 +184,7 @@ export function HistoryPage({ go, id, params }) {
       </div>
       <div className="row wrap">
         <div className="tabs">
-          {['', 'flaky', 'consistently_failing', 'not_reproduced'].map((key) => (
+          {['', ...(runs.some(r => r.status === 'passed') ? ['passed'] : []), 'flaky', 'consistently_failing', 'not_reproduced'].map((key) => (
             <button aria-pressed={key === filter} key={key} onClick={() => setFilter(key)}>
               {labels[key] || 'All'}
             </button>
@@ -233,7 +233,7 @@ export function Registry({ go, params }) {
       <p>
         {sample
           ? 'Historical flakiness rates from the sample dataset.'
-          : 'Rates show the share of recorded runs classified as flaky.'}{' '}
+          : 'Rates show the share of retry reports classified as flaky. First-pass results are excluded.'}{' '}
         Select a file to inspect its builds.
       </p>
       <section className="panel scroll">

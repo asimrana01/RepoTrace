@@ -24,6 +24,7 @@ async function checked(request) {
 export function registry(runs, sample) {
   const byFile = new Map();
   for (const run of runs) {
+    if (run.status === 'passed') continue;
     const key = run.projectId + '/' + run.testFile;
     const item = byFile.get(key) || { key, run, count: 0, flaky: 0 };
     item.count++;

@@ -40,16 +40,19 @@ const interval = 30_000;
 const synced = new Set();
 
 function parseReport(message) {
-  const {testFile, attempts} = JSON.parse(message);
+  const {testFile, attempts, firstPass = false} = JSON.parse(message);
   if (typeof testFile !== 'string' || testFile.length>500 || !/^[\w./-]+\.test\.js$/.test(testFile)
     || testFile.startsWith('/') || testFile.includes('..')) throw Error('Invalid Actions test path');
-  if (!Array.isArray(attempts) || attempts.length!==5) throw Error('Expected five attempts');
+  if (typeof firstPass !== 'boolean' || !Array.isArray(attempts) ||
+      attempts.length !== (firstPass ? 1 : 5) || (firstPass && attempts[0]?.passed !== true)) {
+    throw Error('Expected one explicit first pass or five retries');
+  }
   const records = attempts.map(({number,passed,durationMs,log},i)=>{
     if (number!==i+1 || typeof passed!=='boolean' || !Number.isSafeInteger(durationMs)
         || durationMs<0 || typeof log!=='string') throw Error('Invalid Actions attempt');
     return {number,passed,durationMs,log:log.slice(-4000)};
   });
-  return {testFile,attempts:records,status:computeVerdict(records)};
+  return {testFile,attempts:records,status:firstPass ? 'passed' : computeVerdict(records)};
 }
 
 export async function syncActions() {
@@ -64,23 +67,25 @@ export async function syncActions() {
     return response.json();
   }
 
-  // Backfill failures after downtime. The normal path takes only one list request per poll.
+  // Import completed jobs after downtime, including first passes in mixed suites.
   const since = new Date(Math.max(+project.createdAt, +(project.actionsCheckedAt || 0) - 3600000));
   const checkedAt = new Date();
   for(let page=1; ;page++) {
-    const path = '/actions/workflows/ci.yml/runs?status=failure&per_page=100&page='+page;
+    const path = '/actions/workflows/ci.yml/runs?status=completed&per_page=100&page='+page;
     const {workflow_runs: runs} = await get(path);
     for (const run of runs) {
+      if (!['success', 'failure'].includes(run.conclusion)) continue;
       if (run.repository.id!==project.githubRepoId || Date.parse(run.updated_at)<since.getTime()) continue;
       const key = [project._id,run.id,run.run_attempt].join(':');
       if(synced.has(key)) continue;
       const {jobs} = await get('/actions/runs/'+run.id+'/attempts/'+run.run_attempt+'/jobs');
-      for(const job of jobs.filter(j=>j.name==='ReproTrace Docker tests' && j.conclusion==='failure')) {
+      for(const job of jobs.filter(j=>j.name==='ReproTrace Docker tests' && ['success', 'failure'].includes(j.conclusion))) {
         const checkId = job.check_run_url?.match(/\/check-runs\/(\d+)$/)?.[1];
         if(!checkId) throw Error('No GitHub check for job '+job.id);
         const annotations = await get('/check-runs/'+checkId+'/annotations?per_page=100');
-        const results = readReports(annotations);
-        if(!results.length) console.warn('No complete test report for Actions job '+job.id);
+        const results = readReports(annotations).filter(data =>
+          job.conclusion === 'failure' || data.status === 'passed');
+        if(!results.length && job.conclusion === 'failure') console.warn('No complete test report for Actions job '+job.id);
         for(const data of results) {
           const identity = {projectId:project._id,jobId:job.id,testFile:data.testFile};
           const saved = await ActionsRun.updateOne(identity,{$setOnInsert:{

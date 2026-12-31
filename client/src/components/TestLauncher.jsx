@@ -65,8 +65,8 @@ function Picker({ projects, initial, close, started }) {
             );
           })}
         </fieldset>
-        <p>GitHub Actions runs the selected test. Only failures trigger five Docker retries
-          and appear in Build history.</p>
+        <p>GitHub Actions runs the selected test. Only failures trigger five Docker retries.
+          {project.testFixtures.includes('users') && ' Build history also records first-pass results.'}</p>
         {error && <div role="alert">{error}</div>}
         <div className="row">
           <button className="control" type="button" disabled={busy} onClick={close}>Cancel</button>
@@ -156,7 +156,7 @@ function RunProgress({ job, project, dismiss, go }) {
   const report = reports.length === 1 ? reports[0] : null;
   const local = project.testFixtures.includes('orders');
   const reused = report && !report.workflowRunId && Date.parse(report.updatedAt) < requested;
-  const passed = info.conclusion === 'success';
+  const passed = info.conclusion === 'success' || report?.status === 'passed';
   const failed = info.conclusion === 'failure';
   const done = info.status === 'completed';
   const url = 'https://github.com/' + project.fullName + '/actions/' + (runId ? 'runs/' + runId : 'workflows/ci.yml');
@@ -176,10 +176,11 @@ function RunProgress({ job, project, dismiss, go }) {
   else if (info.step) status = 'GitHub Actions · ' + info.step.replaceAll('ReproTrace', 'RepoTrace');
   if (previous) status = 'No new report. Previous result for this commit · ' + labels[previous.status];
   if (reports.some(inFlight)) status = 'CI failed. Docker retries are in progress below.';
+  else if (report?.status === 'passed') status = 'Passed first try · No retries needed · Saved to Build history';
   else if (report?.status === 'error') status = 'Docker run stopped. Open the report for details.';
   else if (report) status = (reused ? 'Saved result for this commit · No new retries · ' : '') +
     labels[report.status] + ' · ' + report.attempts.filter(a => a.passed).length + '/5 retries passed';
-  else if (reports.length) status = reports.length + ' failure reports available';
+  else if (reports.length) status = reports.length + ' test results saved to Build history';
   return (
     <section className="panel demo-run row wrap" aria-label="Latest test run">
       <div className="inline">

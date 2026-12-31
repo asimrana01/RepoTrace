@@ -274,7 +274,7 @@ function Setup({ project }) {
           reports directly from GitHub Actions.</p>
         <p>On pushes and pull requests, CI reruns each failing test file five times with fresh Node.js
           and PostgreSQL containers. RepoTrace checks GitHub for completed reports every 30 seconds while
-          the server is running. Successful first attempts do not create a failure report.</p>
+          the server is running. Build history shows initial passes separately from five-retry reports.</p>
         <a className="link" target="_blank" rel="noreferrer"
           href="https://github.com/asimrana01/Sample_Repo/actions/workflows/ci.yml">
           View workflow <ExternalLink/>

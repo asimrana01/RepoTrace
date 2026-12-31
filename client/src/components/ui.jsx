@@ -3,6 +3,7 @@ import { Check, Copy, ChevronDown, X } from 'lucide-react';
 import { useWorkspace } from '../context/DataModeContext.jsx';
 
 export const labels = {
+  passed: 'Passed first try',
   flaky: 'Flaky',
   consistently_failing: 'Consistent failure',
   not_reproduced: 'Not reproduced',
@@ -11,6 +12,7 @@ export const labels = {
   running: 'Running',
 };
 export const colors = {
+  passed: 'blue',
   flaky: 'amber',
   consistently_failing: 'red',
   not_reproduced: 'green',
