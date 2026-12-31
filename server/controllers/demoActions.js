@@ -133,7 +133,7 @@ export async function testStatus(req, res) {
       step = jobs?.jobs?.flatMap(job => job.steps || [])
         .find(item => item.status === 'in_progress')?.name;
     }
-    return res.json({ status: run.status, conclusion: run.conclusion, sha: run.head_sha, step });
+    return res.json({ status: run.status, conclusion: run.conclusion, sha: run.head_sha, runAttempt: run.run_attempt, step });
   } catch {
     return res.status(502).json({ error: 'GitHub status unavailable.' });
   }

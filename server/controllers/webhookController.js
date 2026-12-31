@@ -29,6 +29,8 @@ function serializeRun(doc) {
     id: doc._id.toString(),
     projectId: doc.projectId.toString(),
     sha: doc.sha,
+    workflowRunId: doc.workflowRunId,
+    workflowRunAttempt: doc.workflowRunAttempt,
     testFile: doc.testFile,
     status: doc.status,
     attempts: Array.isArray(doc.attempts) ? doc.attempts.map(serializeAttempt) : [],
@@ -140,15 +142,20 @@ export async function handleWebhook(req, res) {
     });
   }
 
-  const normalizedSha = sha.toLowerCase();
+  const { workflowRunId, workflowRunAttempt } = payload;
+  const identified = workflowRunId !== undefined || workflowRunAttempt !== undefined;
+  if (identified && ![workflowRunId, workflowRunAttempt].every(n => Number.isSafeInteger(n) && n > 0)) {
+    return res.status(400).json({ error: 'workflowRunId and workflowRunAttempt must both be positive integers.' });
+  }
 
+  // Equality on null also matches pre-upgrade records with missing fields.
+  const identity = {
+    projectId: project._id, sha: sha.toLowerCase(), testFile,
+    workflowRunId: workflowRunId ?? null,
+    workflowRunAttempt: workflowRunAttempt ?? null,
+  };
   try {
-    const created = await Run.create({
-      projectId: project._id,
-      sha: normalizedSha,
-      testFile,
-      status: 'received',
-    });
+    const created = await Run.create({ ...identity, status: 'received' });
 
     res.status(201).json({ run: serializeRun(created), duplicate: false });
     runChanged(project);
@@ -156,13 +163,9 @@ export async function handleWebhook(req, res) {
     return;
   } catch (err) {
     if (err?.code === 11000) {
-      const resetRun = await Run.findOneAndUpdate(
-        {
-          projectId: project._id,
-          sha: normalizedSha,
-          testFile,
-          status: 'error',
-        },
+      // A redelivery of the same Actions attempt must never erase its outcome.
+      const resetRun = !identified && await Run.findOneAndUpdate(
+        { ...identity, status: 'error' },
         {
           $set: {
             status: 'received',
@@ -182,11 +185,8 @@ export async function handleWebhook(req, res) {
       }
 
       // Keep the original verdict and timestamps when a signed delivery is reused.
-      const existing = await Run.findOneAndUpdate({
-        projectId: project._id,
-        sha: normalizedSha,
-        testFile,
-      }, { $set: { lastDeliveryAt: new Date() } }, { returnDocument: 'after', timestamps: false }).lean();
+      const existing = await Run.findOneAndUpdate(identity,
+        { $set: { lastDeliveryAt: new Date() } }, { returnDocument: 'after', timestamps: false }).lean();
 
       if (existing) {
         runChanged(project);

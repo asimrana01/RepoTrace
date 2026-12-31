@@ -105,14 +105,14 @@ Copy the [reporting step](client/src/services/workflow.js) from **Repository set
 
 Open **Build history**, select the test file, and select an attempt to read its output. The live dashboard refreshes every 15 seconds. The runner processes one report at a time and resumes unfinished runs on server startup.
 
-A report is identified by its project, commit SHA, and test file. Sending the same report again leaves a completed verdict unchanged. If a runner error interrupted the previous run, resubmitting it queues a fresh attempt.
+The repository setup snippet signs the GitHub run ID and attempt number along with the commit and file. A new workflow run or GitHub rerun creates a separate history entry and five fresh retries. Redelivering the same signed report preserves its existing result. Older senders without both identifiers still deduplicate by project, commit and file. Replace their reporting step with the current setup snippet to track individual runs.
 
 ### Run a test from the Windows demo
 
 Use **Start ReproTrace.bat**, sign in as the repository owner, and open **Live API → Overview → Run test**. Pick a connected repository and a test, then select **Run on GitHub**. The status panel links to the GitHub Actions run. A passing run needs no retries and creates no failure report.
 
 - **asimrana01/Sample_Repo** offers the flaky users test, an intentional failure, a stable test, and the regular suite. The flaky test can pass on its first try. Choose the intentional failure for a predictable retry demonstration.
-- **asimrana01/Consistent-Failure-Repo** offers the orders test, a stable test, and the suite. Repeated webhook reports for the same commit and file reuse the existing verdict.
+- **asimrana01/Consistent-Failure-Repo** offers the orders test, a stable test, and the suite. Each failed GitHub run and rerun has its own report, even at the same commit.
 
 Only the Windows demo launcher enables dispatch. It uses the existing Git Credential Manager sign-in for GitHub on this computer. That account must match the signed-in owner. The backend accepts only the listed tests in each repository's `ci.yml` on `main`. It never sends the Git credential to the browser.
 
@@ -137,7 +137,7 @@ Only the Windows demo launcher enables dispatch. It uses the existing Git Creden
 | GET | `/api/projects/:id/runs` | Return build history and attempts for a connected project. |
 | POST | `/api/projects/:id/test-runs` | Start a listed demo test with a single `fixture` input. |
 | GET | `/api/projects/:id/test-runs/:runId` | Read the status of a manually dispatched demo workflow. |
-| POST | `/webhook` | Receive a signed failure report containing `repo`, `sha`, and `testFile`. |
+| POST | `/webhook` | Receive a signed failure report containing `repo`, `sha`, `testFile` and optionally both `workflowRunId` and `workflowRunAttempt`. |
 
 The server stores sessions in MongoDB and encrypts GitHub tokens and webhook secrets using AES-256-GCM. Session-based write requests require `X-CSRF-Token`. The webhook checks `x-signature-256` instead.
 

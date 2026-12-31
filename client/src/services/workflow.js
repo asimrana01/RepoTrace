@@ -20,6 +20,8 @@ export function buildWorkflowSnippet() {
       const body = JSON.stringify({
         repo: process.env.REPO,
         sha: process.env.SHA,
+        workflowRunId: Number(process.env.GITHUB_RUN_ID),
+        workflowRunAttempt: Number(process.env.GITHUB_RUN_ATTEMPT),
         testFile: process.env.TEST_FILE,
       });
       const signature = crypto

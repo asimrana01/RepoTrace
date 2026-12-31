@@ -1,8 +1,7 @@
 import mongoose from 'mongoose';
 import { Run } from './Run.js';
 
-// Separate job IDs preserve repeated workflow runs on the same SHA without
-// changing the existing webhook queue's per-commit deduplication.
+// Each hosted job has a unique ID, including GitHub reruns.
 const schema = Run.schema.clone();
 schema.clearIndexes();
 schema.add({

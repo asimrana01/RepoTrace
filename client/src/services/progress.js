@@ -16,13 +16,15 @@ export function retryStep(run) {
   }
 }
 
-// Hosted reports have a workflow ID. Local webhooks identify a commit and
-// file, so also require a new delivery to avoid presenting old results as new.
-export function matchingReports(runs, job, sha, file) {
-  return runs.filter(run => {
-    if (run.projectId !== job.projectId) return false;
-    if (run.workflowRunId) return run.workflowRunId === job.runId;
-    if (!sha || run.sha !== sha || (file && run.testFile !== file)) return false;
-    return Date.parse(run.lastDeliveryAt || run.createdAt) >= job.requested;
-  });
+// A GitHub rerun keeps the run ID but increments the attempt number.
+export function matchingReports(runs, job, sha, file, attempt) {
+  const candidates = runs.filter(r => r.projectId === job.projectId && (!file || r.testFile === file));
+  const exact = candidates.filter(r => r.workflowRunId && r.workflowRunId === job.runId);
+  if (exact.length) {
+    const latest = attempt ?? Math.max(...exact.map(r => r.workflowRunAttempt || 1));
+    return exact.filter(r => (r.workflowRunAttempt || 1) === latest);
+  }
+  if (!sha) return [];
+  return candidates.filter(r => !r.workflowRunId && r.sha === sha &&
+    Date.parse(r.lastDeliveryAt || r.createdAt) >= job.requested);
 }

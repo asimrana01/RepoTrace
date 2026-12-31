@@ -29,3 +29,14 @@ test('never show retry six or a running state for a terminal error', () => {
   assert.equal(inFlight({ status: 'error' }), false);
   assert.equal(inFlight({ status: 'received' }), true);
 });
+
+test('a second run or rerun on the same commit selects only its own evidence', () => {
+  const first = { ...local, workflowRunId: 123, workflowRunAttempt: 1 };
+  const rerun = { ...first, workflowRunAttempt: 2 };
+  const other = { ...first, workflowRunId: 124 };
+  const runs = [other, rerun, first, local];
+  assert.deepEqual(matchingReports(runs, job, sha, file, 1), [first]);
+  assert.deepEqual(matchingReports(runs, job, sha, file, 2), [rerun]);
+  assert.deepEqual(matchingReports(runs, job, sha, file, 3), []);
+  assert.deepEqual(matchingReports(runs, { ...job, runId: 124 }, sha, file), [other]);
+});

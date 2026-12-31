@@ -45,9 +45,10 @@ function Attempts({ run, go }) {
           {repo?.fullName} · {run.sha.slice(0, 7)}
         </h3>
         <div className="inline wrap">
-          {!sample && repo && run.jobId && (
+          {!sample && repo && run.workflowRunId && (
             <a className="control" target="_blank" rel="noreferrer"
-              href={'https://github.com/' + repo.fullName + '/actions/runs/' + run.workflowRunId + '/job/' + run.jobId}>
+              href={'https://github.com/' + repo.fullName + '/actions/runs/' + run.workflowRunId +
+                (run.jobId ? '/job/' + run.jobId : '/attempts/' + run.workflowRunAttempt)}>
               GitHub Actions <ExternalLink />
             </a>
           )}
@@ -126,7 +127,8 @@ export function RunTable({ runs, go, id }) {
                       {r.testFile}
                     </button>
                     <small className="mono">
-                      {r.sha.slice(0, 7)} {r.branch && ' · ' + r.branch}{r.jobId && ' · GitHub Actions'}
+                      {r.sha.slice(0, 7)} {r.branch && ' · ' + r.branch}{r.workflowRunId && ' · Run ' + r.workflowRunId}
+                      {r.workflowRunAttempt > 1 && ' · Attempt ' + r.workflowRunAttempt}
                     </small>
                   </td>
                   <td>

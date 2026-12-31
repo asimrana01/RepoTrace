@@ -152,7 +152,7 @@ function RunProgress({ job, project, dismiss, go }) {
     return () => clearTimeout(timer);
   }, [info.conclusion]);
 
-  const reports = matchingReports(runs, job, info.sha, tests[fixture][1]);
+  const reports = matchingReports(runs, job, info.sha, tests[fixture][1], info.runAttempt);
   const report = reports.length === 1 ? reports[0] : null;
   const local = project.testFixtures.includes('orders');
   const reused = report && !report.workflowRunId && Date.parse(report.updatedAt) < requested;

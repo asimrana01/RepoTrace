@@ -22,6 +22,7 @@ function serializeRun(doc) {
     testFile: doc.testFile,
     branch: doc.branch,
     workflowRunId: doc.workflowRunId,
+    workflowRunAttempt: doc.workflowRunAttempt,
     jobId: doc.jobId,
     status: doc.status,
     stage: stageFor(doc),

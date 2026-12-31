@@ -84,7 +84,7 @@ export async function syncActions() {
         for(const data of results) {
           const identity = {projectId:project._id,jobId:job.id,testFile:data.testFile};
           const saved = await ActionsRun.updateOne(identity,{$setOnInsert:{
-            ...identity,...data,sha:job.head_sha,branch:run.head_branch,workflowRunId:run.id,
+            ...identity,...data,sha:job.head_sha,branch:run.head_branch,workflowRunId:run.id,workflowRunAttempt:run.run_attempt,
             createdAt:new Date(job.started_at),updatedAt:new Date(job.completed_at),
           }},{upsert:true,runValidators:true,timestamps:false});
           if (saved.upsertedCount) {

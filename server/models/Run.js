@@ -63,6 +63,8 @@ const runSchema = new mongoose.Schema(
       default: 'received',
       required: true,
     },
+    workflowRunId: { type: Number, min: 1 },
+    workflowRunAttempt: { type: Number, min: 1 },
     lastDeliveryAt: Date,
     attempts: {
       type: [attemptSchema],
@@ -78,7 +80,11 @@ const runSchema = new mongoose.Schema(
   },
 );
 
-runSchema.index({ projectId: 1, sha: 1, testFile: 1 }, { unique: true });
+// Missing run fields on older reports retain their original deduplication key.
+runSchema.index(
+  { projectId: 1, sha: 1, testFile: 1, workflowRunId: 1, workflowRunAttempt: 1 },
+  { unique: true, name: 'unique_workflow_file' },
+);
 runSchema.index({ projectId: 1, createdAt: -1 });
 
 export const Run = mongoose.model('Run', runSchema);
