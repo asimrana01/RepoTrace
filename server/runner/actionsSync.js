@@ -1,3 +1,4 @@
+import { runChanged } from './progress.js';
 import {gunzipSync} from 'node:zlib';
 import { decryptToken } from '../config/crypto.js';
 import { Project } from '../models/Project.js';
@@ -86,7 +87,10 @@ export async function syncActions() {
             ...identity,...data,sha:job.head_sha,branch:run.head_branch,workflowRunId:run.id,
             createdAt:new Date(job.started_at),updatedAt:new Date(job.completed_at),
           }},{upsert:true,runValidators:true,timestamps:false});
-          if(saved.upsertedCount) console.log('Imported Actions job',job.id,data.testFile,data.status);
+          if (saved.upsertedCount) {
+            runChanged(project);
+            console.log('Imported Actions job',job.id,data.testFile,data.status);
+          }
         }
       }
       synced.add(key);

@@ -63,6 +63,7 @@ const runSchema = new mongoose.Schema(
       default: 'received',
       required: true,
     },
+    lastDeliveryAt: Date,
     attempts: {
       type: [attemptSchema],
       default: [],

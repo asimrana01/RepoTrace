@@ -20,7 +20,7 @@ async function processNext() {
       return;
     }
 
-    const project = await Project.findById(run.projectId).select('fullName').lean();
+    const project = await Project.findById(run.projectId).select('fullName userId').lean();
     if (!project) {
       return;
     }

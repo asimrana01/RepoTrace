@@ -122,7 +122,7 @@ async function probeWeb(port, kind) {
     if (kind !== 'api') {
       const page = await get('/');
       if (kind === 'callback' && page.status === 302 && page.headers.get('location') === site + '/') return true;
-      if (!page.ok || !(await page.text()).includes('<title>ReproTrace')) return false;
+      if (!page.ok || !(await page.text()).includes('<title>RepoTrace')) return false;
     }
     const response = await get('/api/me');
     return response.status === 401 && (await response.json()).error === 'Not authenticated.';

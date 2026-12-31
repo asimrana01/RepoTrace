@@ -1,5 +1,5 @@
 export function buildWorkflowSnippet() {
-  return `- name: Report test failure to ReproTrace
+  return `- name: Report test failure to RepoTrace
   if: failure()
   env:
     REPROTRACE_URL: \${{ secrets.REPROTRACE_URL }}
@@ -36,7 +36,7 @@ export function buildWorkflowSnippet() {
         body,
       });
       if (!res.ok) {
-        throw new Error(\`ReproTrace webhook returned HTTP \${res.status}\`);
+        throw new Error(\`RepoTrace webhook returned HTTP \${res.status}\`);
       }
     '`
     .split('\n')

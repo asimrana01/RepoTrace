@@ -18,6 +18,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { useWorkspace } from '../context/DataModeContext.jsx';
+import { inFlight, retryStep } from '../services/progress.js';
 import { Select, Empty, Badge, CopyButton, dateTime, labels } from '../components/ui.jsx';
 
 function ProjectFilter({ value, onChange }) {
@@ -130,6 +131,7 @@ export function RunTable({ runs, go, id }) {
                   </td>
                   <td>
                     <Badge status={r.status} />
+                    {inFlight(r) && <small className="history-step">{retryStep(r)}</small>}
                   </td>
                   <td>
                     <div className="marks">
@@ -138,7 +140,9 @@ export function RunTable({ runs, go, id }) {
                       ))}
                     </div>
                     <small>
-                      {r.attempts.filter((a) => a.passed).length}/{r.attempts.length} passed
+                      {inFlight(r) ? r.attempts.length + '/5 complete' : r.attempts.length
+                        ? r.attempts.filter(a => a.passed).length + '/' + r.attempts.length + ' passed'
+                        : 'No attempts'}
                     </small>
                   </td>
                   <td>{r.attempts.length ? (duration / 1000).toFixed(2) + 's' : '—'}</td>

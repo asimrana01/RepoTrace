@@ -71,6 +71,9 @@ export async function loadWorkspace(mode, connected) {
 
 export const api = {
   logout: logoutUser,
+  async runs(projectId) {
+    return (await checked(fetchProjectRuns(projectId))).runs;
+  },
   async activity(signal) {
     const response = await fetch('/api/activity', { signal, cache: 'no-store' });
     if (!response.ok) throw Error('Activity unavailable.');

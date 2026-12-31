@@ -27,7 +27,41 @@ export function DataModeProvider({ children }) {
   const [activity, setActivity] = useState(null);
   const [simulation, setSimulation] = useState({});
   const account = data?.user?.username;
-  const running = data?.runs.some(r => r.status === 'running');
+  const running = data?.runs.some(r => r.status === 'running' || r.status === 'received');
+  const runRevision = useRef(0);
+  useEffect(() => {
+    if (sample || !account || !window.EventSource) return;
+    const events = new EventSource('/api/run-events');
+    const pending = new Map();
+    let closed = false;
+    events.onmessage = ({ data: id }) => {
+      // Coalesce bursts of steps such as image checks. Never let an earlier
+      // response overwrite a newer attempt or a final verdict.
+      ++runRevision.current;
+      clearTimeout(pending.get(id));
+      const timer = setTimeout(async () => {
+        try {
+          const changed = await api.runs(id);
+          if (closed || pending.get(id) !== timer) return;
+          ++runRevision.current;
+          setData(prev => {
+            if (!prev?.projects.some(p => p.id === id)) return prev;
+            const runs = [...changed, ...prev.runs.filter(r => r.projectId !== id)]
+              .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+            return { ...prev, runs, registry: registry(runs, false) };
+          });
+        } catch { /* The periodic workspace refresh retries missed updates. */ }
+        finally { if (pending.get(id) === timer) pending.delete(id); }
+      }, 70);
+      pending.set(id, timer);
+    };
+    return () => {
+      closed = true;
+      events.close();
+      pending.forEach(clearTimeout);
+    };
+  }, [sample, account]);
+
   useEffect(() => {
     if (sample || !account) return;
     let timer;
@@ -109,6 +143,7 @@ export function DataModeProvider({ children }) {
   useEffect(() => {
     let expired = false;
     async function refresh(background) {
+      const revision = runRevision.current;
       if (!background) setLoading(true);
       let timer;
       try {
@@ -116,7 +151,9 @@ export function DataModeProvider({ children }) {
           timer = setTimeout(() => reject(new Error('The API timed out.')), 12000);
         });
         const result = await Promise.race([loadWorkspace(mode, connected), timeout]);
-        if (!expired) setData({ ...result, registry: registry(result.runs, sample) });
+        if (!expired && (!background || revision === runRevision.current)) {
+          setData({ ...result, registry: registry(result.runs, sample) });
+        }
       } catch (error) {
         if (expired) return;
         if (error.status === 'reauth_required') {

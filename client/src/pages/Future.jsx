@@ -187,7 +187,7 @@ export function Team() {
           <h2><History /> Project activity</h2>
           <ol>
             {[...history].reverse().map((entry, i) => <li key={history.length - i}>{entry}</li>)}
-            <li>ReproTrace flagged a flaky test in <code>{project.fullName}</code>.</li>
+            <li>RepoTrace flagged a flaky test in <code>{project.fullName}</code>.</li>
           </ol>
         </section>
       </div>

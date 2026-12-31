@@ -1,3 +1,4 @@
+import { runChanged } from '../runner/progress.js';
 import crypto from 'node:crypto';
 import { decryptToken } from '../config/crypto.js';
 import { Project } from '../models/Project.js';
@@ -150,6 +151,7 @@ export async function handleWebhook(req, res) {
     });
 
     res.status(201).json({ run: serializeRun(created), duplicate: false });
+    runChanged(project);
     enqueueRun(created._id.toString());
     return;
   } catch (err) {
@@ -164,6 +166,7 @@ export async function handleWebhook(req, res) {
         {
           $set: {
             status: 'received',
+            lastDeliveryAt: new Date(),
             attempts: [],
             errorMessage: '',
           },
@@ -173,17 +176,20 @@ export async function handleWebhook(req, res) {
 
       if (resetRun) {
         res.status(200).json({ run: serializeRun(resetRun), duplicate: true });
+        runChanged(project);
         enqueueRun(resetRun._id.toString());
         return;
       }
 
-      const existing = await Run.findOne({
+      // Keep the original verdict and timestamps when a signed delivery is reused.
+      const existing = await Run.findOneAndUpdate({
         projectId: project._id,
         sha: normalizedSha,
         testFile,
-      }).lean();
+      }, { $set: { lastDeliveryAt: new Date() } }, { returnDocument: 'after', timestamps: false }).lean();
 
       if (existing) {
+        runChanged(project);
         return res.status(200).json({ run: serializeRun(existing), duplicate: true });
       }
     }

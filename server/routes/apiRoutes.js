@@ -1,3 +1,4 @@
+import { watchRuns } from '../runner/progress.js';
 import { activity } from '../controllers/activityController.js';
 import { dispatchTest, testStatus } from '../controllers/demoActions.js';
 import { Router } from 'express';
@@ -20,6 +21,7 @@ router.use((_req, res, next) => {
   next();
 });
 
+router.get('/run-events', requireAuth, watchRuns);
 router.get('/activity', requireAuth, activity);
 router.get('/me', requireAuth, getCurrentUser);
 router.get('/repos', requireAuth, getUserRepos);

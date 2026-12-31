@@ -30,7 +30,7 @@ async function context(req, res) {
   const { id } = req.params;
   const { userId } = req.session;
   if (!enabled || !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)) {
-    res.status(403).json({ error: 'Start the local demo with Start ReproTrace.bat to run tests.' });
+    res.status(403).json({ error: 'Use the desktop launcher to enable test runs.' });
     return;
   }
   const project = /^[a-f0-9]{24}$/.test(id) && await Project.findOne({ _id: id, userId }).lean();
@@ -77,7 +77,7 @@ async function github(token, route, body) {
 
 export async function dispatchTest(req, res) {
   if (req.get('origin') !== new URL(env.clientUrl).origin) {
-    return res.status(403).json({ error: 'Run tests from the local ReproTrace dashboard.' });
+    return res.status(403).json({ error: 'Run tests from the local RepoTrace dashboard.' });
   }
   const ctx = await context(req, res);
   if (!ctx) return;
@@ -125,7 +125,15 @@ export async function testStatus(req, res) {
         run.path !== '.github/workflows/ci.yml' || String(run.id) !== runId) {
       return res.status(404).json({ error: 'No matching demo run.' });
     }
-    return res.json({ status: run.status, conclusion: run.conclusion, sha: run.head_sha });
+    let step;
+    if (run.status === 'in_progress') {
+      // GitHub owns hosted containers. Display only the step GitHub reports.
+      const jobs = await github(decryptToken(user.encryptedAccessToken),
+        '/repos/' + demo.repo + '/actions/runs/' + runId + '/jobs').catch(() => null);
+      step = jobs?.jobs?.flatMap(job => job.steps || [])
+        .find(item => item.status === 'in_progress')?.name;
+    }
+    return res.json({ status: run.status, conclusion: run.conclusion, sha: run.head_sha, step });
   } catch {
     return res.status(502).json({ error: 'GitHub status unavailable.' });
   }

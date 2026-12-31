@@ -1,3 +1,4 @@
+import { stageFor } from '../runner/progress.js';
 import mongoose from 'mongoose';
 import { Project } from '../models/Project.js';
 import { ActionsRun } from '../models/ActionsRun.js';
@@ -23,6 +24,8 @@ function serializeRun(doc) {
     workflowRunId: doc.workflowRunId,
     jobId: doc.jobId,
     status: doc.status,
+    stage: stageFor(doc),
+    lastDeliveryAt: doc.lastDeliveryAt,
     attempts: Array.isArray(doc.attempts) ? doc.attempts.map(serializeAttempt) : [],
     errorMessage: typeof doc.errorMessage === 'string' ? doc.errorMessage : '',
     createdAt: doc.createdAt instanceof Date ? doc.createdAt.toISOString() : doc.createdAt,

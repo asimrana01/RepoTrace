@@ -178,7 +178,7 @@ function Sidebar({ current, go }) {
         <span>
           <Activity size={23} strokeWidth={2.6} />
         </span>
-        ReproTrace
+        RepoTrace
       </button>
       <nav>
         {[
@@ -246,7 +246,7 @@ function Header({ title, toggle, theme, setTheme, show, go }) {
       </button>
       <span className="mobile-brand">
         <Activity size={19} />
-        ReproTrace
+        RepoTrace
       </span>
       <div className="crumb">
         <span /> Workspace <ChevronRight size={14} />

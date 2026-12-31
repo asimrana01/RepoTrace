@@ -1,3 +1,4 @@
+import { runChanged } from './progress.js';
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -322,6 +323,7 @@ export function computeVerdict(attempts) {
 export async function executeRun(run, project) {
   const labels = ['--label', 'reprotrace.run=' + run._id, '--label', 'reprotrace.task=retry'];
   const runId = run._id.toString();
+  const step = stage => runChanged(project, runId, stage);
   const shortRunId = runId.slice(-8);
   const fullName = project?.fullName;
   const sha = typeof run.sha === 'string' ? run.sha.toLowerCase() : '';
@@ -362,6 +364,7 @@ export async function executeRun(run, project) {
   const attempts = [];
 
   try {
+    step('checkout');
     tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'reprotrace-run-'));
     const repoDir = path.join(tempDir, 'repo');
     const emptyHooksDir = path.join(tempDir, 'empty-hooks');
@@ -422,7 +425,9 @@ export async function executeRun(run, project) {
 
     await verifyTestFileInsideRepo(repoDir, testFile);
 
+    step('node');
     await ensureDockerImage(NODE_IMAGE);
+    step('postgres');
     await ensureDockerImage(POSTGRES_IMAGE);
 
     const hasPackageJson = await fileExists(path.join(repoDir, 'package.json'));
@@ -431,6 +436,7 @@ export async function executeRun(run, project) {
       const installSubcmd = hasLockfile ? 'ci' : 'install';
       installContainerName = `reprotrace-install-${shortRunId}-${crypto.randomBytes(4).toString('hex')}`;
 
+      step('install');
       const installResult = await runCommand(
         'docker',
         [
@@ -478,6 +484,7 @@ export async function executeRun(run, project) {
       const testContainerName = `reprotrace-test-${shortRunId}-a${attemptNumber}-${suffix}`;
 
       try {
+        step('database');
         const netResult = await runCommand(
           'docker',
           ['network', 'create', '--internal', networkName],
@@ -528,6 +535,7 @@ export async function executeRun(run, project) {
 
         await waitForPostgresReady(pgContainerName);
 
+        step('test');
         const testResult = await runCommand(
           'docker',
           [
@@ -611,6 +619,7 @@ export async function executeRun(run, project) {
         await updateRunIfExists(run._id, {
           $set: { attempts },
         });
+        step('cleanup');
       } finally {
         await removeContainer(testContainerName);
         await removeContainer(pgContainerName);
@@ -636,6 +645,7 @@ export async function executeRun(run, project) {
       },
     });
   } finally {
+    step(null);
     if (installContainerName) {
       await removeContainer(installContainerName);
     }

@@ -19,8 +19,8 @@ const examples = [
 ];
 
 function Brand() {
-  return <a className="rt-brand" href="/" aria-label="ReproTrace home">
-    <span><Activity size={24} strokeWidth={2.6} /></span>ReproTrace
+  return <a className="rt-brand" href="/" aria-label="RepoTrace home">
+    <span><Activity size={24} strokeWidth={2.6} /></span>RepoTrace
   </a>;
 }
 
@@ -193,10 +193,10 @@ function Replay() {
 }
 
 const questions = [
-  ['What makes a test flaky?', 'A flaky test passes and fails on the same code. ReproTrace looks for that pattern in five reruns. A consistent result in five attempts cannot rule out every intermittent failure.'],
+  ['What makes a test flaky?', 'A flaky test passes and fails on the same code. RepoTrace looks for that pattern in five reruns. A consistent result in five attempts cannot rule out every intermittent failure.'],
   ['Which repositories can I connect?', 'You can connect public GitHub repositories you own. The local runner supports .test.js files that use Node’s built-in test runner and provides a PostgreSQL database.'],
   ['Will I lose my builds if I sign out?', 'Your live build history is stored in MongoDB under your connected repositories. Sign back in with the same GitHub account to see it. Disconnecting a repository deletes its saved builds.'],
-  ['Does ReproTrace change my code?', 'The live workflow ends at classification. Sample Data lets you preview root cause analysis, suggested patches and simulated validation. These examples make no repository changes.'],
+  ['Does RepoTrace change my code?', 'The live workflow ends at classification. Sample Data lets you preview root cause analysis, suggested patches and simulated validation. These examples make no repository changes.'],
 ];
 
 export function Landing() {
@@ -218,7 +218,7 @@ export function Landing() {
           <div className="rt-intro">
             <div className="rt-eyebrow"><span/> CI test reproduction</div>
             <h1>Flaky test or a<br/><em>real failure?</em></h1>
-            <p>ReproTrace reruns a failed test five times in isolated Docker containers. See which failures repeat and which come and go.</p>
+            <p>RepoTrace reruns a failed test five times in isolated Docker containers. See which failures repeat and which come and go.</p>
             <div className="rt-actions">
               <a className="rt-button" href="/login">Get started <ArrowRight size={18}/></a>
               <a className="rt-button rt-ghost" href="#how"><CirclePlay size={18}/> See how it works</a>
@@ -262,7 +262,7 @@ export function Login() {
     <div className="rt-login-body" role="main">
       <div className="rt-login-box">
         <span className="rt-mark"><Activity size={32} strokeWidth={2.5}/></span>
-        <h1>Sign in to ReproTrace</h1>
+        <h1>Sign in to RepoTrace</h1>
         <p>Connect your GitHub account to see your repositories and saved build history.</p>
         {error && <p role="alert">{error === 'cancelled' ? 'Sign-in was cancelled.' : 'GitHub sign-in could not finish. Please try again.'}</p>}
         <a className="rt-button" href="/auth/github">

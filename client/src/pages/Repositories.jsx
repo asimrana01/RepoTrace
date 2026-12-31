@@ -208,7 +208,7 @@ function UrlHelp() {
       <div>
         <p><strong>One URL for every demo</strong> — Set up <a href="https://ngrok.com/docs/getting-started/"
           target="_blank" rel="noreferrer">ngrok <ExternalLink size={12} /></a> once with your account.
-          With ReproTrace running, open a separate terminal and run the command below.
+          With RepoTrace running, open a separate terminal and run the command below.
           A public tunnel makes the backend accessible to anyone with the link.</p>
         <div className="row wrap"><code>{tunnelCommand}</code><CopyButton text={tunnelCommand}>Copy command</CopyButton></div>
         <p>Copy the HTTPS forwarding URL into <code>REPROTRACE_URL</code> in GitHub once.
@@ -270,10 +270,10 @@ function Setup({ project }) {
     return (
       <section className="panel pad stack">
         <h2>GitHub Actions · Docker retries</h2>
-        <p><strong>No public URL or webhook secret needed.</strong> ReproTrace reads this repository’s
+        <p><strong>No public URL or webhook secret needed.</strong> RepoTrace reads this repository’s
           reports directly from GitHub Actions.</p>
         <p>On pushes and pull requests, CI reruns each failing test file five times with fresh Node.js
-          and PostgreSQL containers. ReproTrace checks GitHub for completed reports every 30 seconds while
+          and PostgreSQL containers. RepoTrace checks GitHub for completed reports every 30 seconds while
           the server is running. Successful first attempts do not create a failure report.</p>
         <a className="link" target="_blank" rel="noreferrer"
           href="https://github.com/asimrana01/Sample_Repo/actions/workflows/ci.yml">
@@ -406,7 +406,7 @@ export function Project({ go, id, params }) {
                 {project.fullName}{' '}
                 {sample
                   ? 'will be hidden from this sample workspace.'
-                  : 'and its webhook secret and all recorded runs will be permanently deleted from ReproTrace.'}
+                  : 'and its webhook secret and all recorded runs will be permanently deleted from RepoTrace.'}
               </p>
               <div className="inline">
                 <button className="control" onClick={() => setConfirm(false)}>
